@@ -1,5 +1,5 @@
 export const SITE = {
-  title: '墨迹随笔',
+  title: '雾月随笔',
   subtitle: '记录技术、阅读与日常思考的极简个人博客',
   description: '一个使用 Astro 构建、部署在 Cloudflare Pages 上的轻量中文个人博客。',
   author: '博主',
