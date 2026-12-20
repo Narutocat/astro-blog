@@ -1,0 +1,49 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostCard from '../../components/PostCard.astro';
+import TaxonomyFilter from '../../components/TaxonomyFilter.astro';
+import {
+  getCategoryCounts,
+  getPublishedPosts,
+  getTagCounts,
+} from '../../utils/blog';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  const tags = getTagCounts(posts);
+
+  return tags.map(({ name }) => ({
+    params: { tag: name },
+    props: {
+      tagName: name,
+      allPosts: posts,
+      filteredPosts: posts.filter((post) => post.data.tags.includes(name)),
+    },
+  }));
+}
+
+const { tagName, allPosts, filteredPosts } = Astro.props;
+const categories = getCategoryCounts(allPosts);
+const tags = getTagCounts(allPosts);
+---
+
+<BaseLayout
+  title={`标签：#${tagName}`}
+  description={`包含标签「#${tagName}」的全部文章，共 ${filteredPosts.length} 篇。`}
+>
+  <section class="hero">
+    <h1 class="hero-title">#{tagName}</h1>
+    <p class="hero-subtitle">包含该标签的文章，共 {filteredPosts.length} 篇</p>
+  </section>
+
+  <TaxonomyFilter
+    categories={categories}
+    tags={tags}
+    totalCount={allPosts.length}
+    activeTag={tagName}
+  />
+
+  <section class="post-list" aria-label={`标签 ${tagName} 文章列表`}>
+    {filteredPosts.map((post) => <PostCard post={post} />)}
+  </section>
+</BaseLayout>

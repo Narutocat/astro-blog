@@ -1,0 +1,41 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config';
+---
+
+<BaseLayout title="关于" description={`关于 ${SITE.title} 与作者的简介。`}>
+  <section class="hero">
+    <h1 class="hero-title">关于</h1>
+    <p class="hero-subtitle">你好，欢迎来到「{SITE.title}」。</p>
+  </section>
+
+  <div class="about-card">
+    <h2>关于我</h2>
+    <p>
+      这里是你的个人简介区。你可以在 <code>src/pages/about.astro</code> 中修改这段文字，介绍一下你的职业、兴趣方向，或者想和读者分享的话。
+    </p>
+    <p>
+      这个博客坚持「少即是多」的原则：纯静态 HTML 输出、默认深色护眼主题、手机端友好排版，让内容本身成为主角。
+    </p>
+  </div>
+
+  <div class="about-card">
+    <h2>这里写什么</h2>
+    <ul class="about-list">
+      <li>技术笔记与折腾记录（建站、效率工具、开发经验）</li>
+      <li>读书摘录与长文思考</li>
+      <li>偶尔的生活随笔与影像记录</li>
+    </ul>
+  </div>
+
+  <div class="about-card">
+    <h2>联系方式</h2>
+    <p>
+      你可以在这里放上你的邮箱、GitHub 或其他社交链接：
+    </p>
+    <ul class="about-list">
+      <li>邮箱：<code>hello@example.com</code></li>
+      <li>GitHub：<code>github.com/your-name</code></li>
+    </ul>
+  </div>
+</BaseLayout>

@@ -1,0 +1,37 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostCard from '../components/PostCard.astro';
+import TaxonomyFilter from '../components/TaxonomyFilter.astro';
+import { SITE } from '../config';
+import {
+  getCategoryCounts,
+  getPublishedPosts,
+  getTagCounts,
+} from '../utils/blog';
+
+const posts = await getPublishedPosts();
+const categories = getCategoryCounts(posts);
+const tags = getTagCounts(posts);
+---
+
+<BaseLayout description={SITE.description}>
+  <section class="hero">
+    <h1 class="hero-title">{SITE.title}</h1>
+    <p class="hero-subtitle">{SITE.subtitle}</p>
+    <div class="hero-meta">
+      <span>共 <strong>{posts.length}</strong> 篇文章</span>
+      <span><strong>{categories.length}</strong> 个分类</span>
+      <span><strong>{tags.length}</strong> 个标签</span>
+    </div>
+  </section>
+
+  <TaxonomyFilter
+    categories={categories}
+    tags={tags}
+    totalCount={posts.length}
+  />
+
+  <section class="post-list" aria-label="文章列表">
+    {posts.map((post) => <PostCard post={post} />)}
+  </section>
+</BaseLayout>

@@ -1,0 +1,100 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  type BlogPost,
+  estimateReadingTime,
+  formatDate,
+  getPublishedPosts,
+  resolveImageUrl,
+} from '../../utils/blog';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  return posts.map((post, index) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      prevPost: index < posts.length - 1 ? posts[index + 1] : null,
+      nextPost: index > 0 ? posts[index - 1] : null,
+    },
+  }));
+}
+
+interface Props {
+  post: BlogPost;
+  prevPost: BlogPost | null;
+  nextPost: BlogPost | null;
+}
+
+const { post, prevPost, nextPost } = Astro.props;
+const { title, description, pubDate, updatedDate, category, tags, cover } = post.data;
+const { Content } = await render(post);
+const coverUrl = resolveImageUrl(cover);
+const readingMinutes = estimateReadingTime(post.body);
+---
+
+<BaseLayout title={title} description={description}>
+  <a href="/" class="back-link">← 返回文章列表</a>
+
+  <article>
+    <header class="article-header">
+      <div class="post-meta">
+        <a href={`/category/${encodeURIComponent(category)}/`} class="post-category">
+          {category}
+        </a>
+        <time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
+        {updatedDate && (
+          <>
+            <span class="meta-dot" aria-hidden="true">·</span>
+            <span>更新于 {formatDate(updatedDate)}</span>
+          </>
+        )}
+        <span class="meta-dot" aria-hidden="true">·</span>
+        <span>约 {readingMinutes} 分钟阅读</span>
+      </div>
+
+      <h1 class="article-title">{title}</h1>
+      <p class="article-desc">{description}</p>
+
+      {tags.length > 0 && (
+        <div class="post-tags" aria-label="文章标签">
+          {tags.map((tag) => (
+            <a href={`/tag/${encodeURIComponent(tag)}/`} class="tag-pill">
+              #{tag}
+            </a>
+          ))}
+        </div>
+      )}
+    </header>
+
+    {coverUrl && (
+      <figure class="article-cover">
+        <img src={coverUrl} alt={title} decoding="async" />
+      </figure>
+    )}
+
+    <div class="prose">
+      <Content />
+    </div>
+  </article>
+
+  {(prevPost || nextPost) && (
+    <nav class="article-nav" aria-label="上下篇文章">
+      {prevPost ? (
+        <a href={`/blog/${prevPost.id}/`} class="article-nav-card prev">
+          <span class="article-nav-label">← 上一篇</span>
+          <span class="article-nav-title">{prevPost.data.title}</span>
+        </a>
+      ) : (
+        <span />
+      )}
+      {nextPost && (
+        <a href={`/blog/${nextPost.id}/`} class="article-nav-card next">
+          <span class="article-nav-label">下一篇 →</span>
+          <span class="article-nav-title">{nextPost.data.title}</span>
+        </a>
+      )}
+    </nav>
+  )}
+</BaseLayout>

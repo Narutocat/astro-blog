@@ -1,0 +1,49 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostCard from '../../components/PostCard.astro';
+import TaxonomyFilter from '../../components/TaxonomyFilter.astro';
+import {
+  getCategoryCounts,
+  getPublishedPosts,
+  getTagCounts,
+} from '../../utils/blog';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  const categories = getCategoryCounts(posts);
+
+  return categories.map(({ name }) => ({
+    params: { category: name },
+    props: {
+      categoryName: name,
+      allPosts: posts,
+      filteredPosts: posts.filter((post) => post.data.category === name),
+    },
+  }));
+}
+
+const { categoryName, allPosts, filteredPosts } = Astro.props;
+const categories = getCategoryCounts(allPosts);
+const tags = getTagCounts(allPosts);
+---
+
+<BaseLayout
+  title={`分类：${categoryName}`}
+  description={`「${categoryName}」分类下的全部文章，共 ${filteredPosts.length} 篇。`}
+>
+  <section class="hero">
+    <h1 class="hero-title">分类：{categoryName}</h1>
+    <p class="hero-subtitle">共 {filteredPosts.length} 篇文章</p>
+  </section>
+
+  <TaxonomyFilter
+    categories={categories}
+    tags={tags}
+    totalCount={allPosts.length}
+    activeCategory={categoryName}
+  />
+
+  <section class="post-list" aria-label={`${categoryName}分类文章列表`}>
+    {filteredPosts.map((post) => <PostCard post={post} />)}
+  </section>
+</BaseLayout>

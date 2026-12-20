@@ -1,0 +1,48 @@
+---
+interface TaxonomyItem {
+  name: string;
+  count: number;
+}
+
+interface Props {
+  categories: TaxonomyItem[];
+  tags: TaxonomyItem[];
+  totalCount: number;
+  activeCategory?: string;
+  activeTag?: string;
+}
+
+const { categories, tags, totalCount, activeCategory, activeTag } = Astro.props;
+const isAll = !activeCategory && !activeTag;
+---
+
+<section class="filter-section" aria-label="分类与标签筛选">
+  <div class="filter-row">
+    <span class="filter-label">分类</span>
+    <a href="/" class:list={['chip', { active: isAll }]}>
+      全部 <span class="chip-count">{totalCount}</span>
+    </a>
+    {categories.map((cat) => (
+      <a
+        href={`/category/${encodeURIComponent(cat.name)}/`}
+        class:list={['chip', { active: activeCategory === cat.name }]}
+      >
+        {cat.name} <span class="chip-count">{cat.count}</span>
+      </a>
+    ))}
+  </div>
+
+  {tags.length > 0 && (
+    <div class="filter-row">
+      <span class="filter-label">标签</span>
+      {tags.map((tag) => (
+        <a
+          href={`/tag/${encodeURIComponent(tag.name)}/`}
+          class:list={['chip', { active: activeTag === tag.name }]}
+        >
+          #{tag.name} <span class="chip-count">{tag.count}</span>
+        </a>
+      ))}
+    </div>
+  )}
+</section>

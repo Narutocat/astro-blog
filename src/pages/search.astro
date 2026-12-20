@@ -1,0 +1,212 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="搜索" description="按标题、分类、标签或正文关键词搜索博客文章。">
+  <section class="hero">
+    <h1 class="hero-title">搜索文章</h1>
+    <p class="hero-subtitle">支持按标题、分类、标签和正文关键词实时检索（按 / 快速聚焦）</p>
+  </section>
+
+  <div class="search-box-wrap">
+    <svg
+      class="search-icon"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="8"></circle>
+      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    </svg>
+    <input
+      type="search"
+      id="search-input"
+      class="search-input"
+      placeholder="输入关键词，例如：Astro、图床、Cloudflare..."
+      autocomplete="off"
+      aria-label="搜索博客文章"
+    />
+    <button type="button" id="search-clear" class="search-clear" aria-label="清空搜索">
+      清空
+    </button>
+  </div>
+
+  <div id="search-status" class="search-status" aria-live="polite">正在加载文章索引…</div>
+  <div id="search-results" class="search-results"></div>
+</BaseLayout>
+
+<script>
+  interface SearchItem {
+    id: string;
+    url: string;
+    title: string;
+    description: string;
+    category: string;
+    tags: string[];
+    date: string;
+    content: string;
+  }
+
+  const input = document.getElementById('search-input') as HTMLInputElement | null;
+  const clearBtn = document.getElementById('search-clear') as HTMLButtonElement | null;
+  const statusEl = document.getElementById('search-status');
+  const resultsEl = document.getElementById('search-results');
+
+  let posts: SearchItem[] = [];
+
+  function escapeHtml(text: string): string {
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function escapeRegex(text: string): string {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function highlight(text: string, terms: string[]): string {
+    const safe = escapeHtml(text);
+    if (terms.length === 0) return safe;
+    const pattern = new RegExp(`(${terms.map(escapeRegex).join('|')})`, 'gi');
+    return safe.replace(pattern, '<mark>$1</mark>');
+  }
+
+  function buildSnippet(item: SearchItem, terms: string[]): string {
+    if (terms.length === 0) return item.description;
+    const lowerContent = item.content.toLowerCase();
+    for (const term of terms) {
+      const idx = lowerContent.indexOf(term.toLowerCase());
+      if (idx !== -1) {
+        const start = Math.max(0, idx - 32);
+        const end = Math.min(item.content.length, idx + term.length + 78);
+        const prefix = start > 0 ? '…' : '';
+        const suffix = end < item.content.length ? '…' : '';
+        return `${prefix}${item.content.slice(start, end)}${suffix}`;
+      }
+    }
+    return item.description;
+  }
+
+  function renderResults(rawQuery: string) {
+    if (!statusEl || !resultsEl || !clearBtn) return;
+
+    const query = rawQuery.trim();
+    clearBtn.classList.toggle('visible', query.length > 0);
+
+    const terms = query
+      .split(/\s+/)
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    const matched =
+      terms.length === 0
+        ? posts
+        : posts.filter((item) => {
+            const haystack = [
+              item.title,
+              item.description,
+              item.category,
+              item.tags.join(' '),
+              item.content,
+            ]
+              .join(' ')
+              .toLowerCase();
+            return terms.every((term) => haystack.includes(term.toLowerCase()));
+          });
+
+    if (terms.length === 0) {
+      statusEl.textContent = `全部 ${posts.length} 篇文章，输入关键词开始筛选`;
+    } else {
+      statusEl.textContent = `找到 ${matched.length} 篇与「${query}」相关的文章`;
+    }
+
+    if (matched.length === 0) {
+      resultsEl.innerHTML = `
+        <div class="empty-state">
+          没有找到匹配「${escapeHtml(query)}」的文章，换个关键词试试看。
+        </div>
+      `;
+      return;
+    }
+
+    resultsEl.innerHTML = matched
+      .map((item) => {
+        const snippet = buildSnippet(item, terms);
+        const tagsHtml = item.tags
+          .map((t) => `<span class="tag-pill">#${highlight(t, terms)}</span>`)
+          .join('');
+        return `
+          <a href="${escapeHtml(item.url)}" class="search-item">
+            <div class="post-meta">
+              <span class="post-category">${highlight(item.category, terms)}</span>
+              <time>${escapeHtml(item.date)}</time>
+            </div>
+            <h2 class="search-item-title">${highlight(item.title, terms)}</h2>
+            <p class="search-item-snippet">${highlight(snippet, terms)}</p>
+            ${tagsHtml ? `<div class="post-tags" style="margin-top:0.75rem">${tagsHtml}</div>` : ''}
+          </a>
+        `;
+      })
+      .join('');
+  }
+
+  async function initSearch() {
+    try {
+      const res = await fetch('/search.json');
+      posts = await res.json();
+      const params = new URLSearchParams(window.location.search);
+      const initialQ = params.get('q') || '';
+      if (input) {
+        input.value = initialQ;
+      }
+      renderResults(initialQ);
+    } catch {
+      if (statusEl) {
+        statusEl.textContent = '搜索索引加载失败，请刷新页面重试。';
+      }
+    }
+  }
+
+  if (input) {
+    input.addEventListener('input', () => {
+      const q = input.value;
+      const url = new URL(window.location.href);
+      if (q.trim()) {
+        url.searchParams.set('q', q.trim());
+      } else {
+        url.searchParams.delete('q');
+      }
+      window.history.replaceState({}, '', url.toString());
+      renderResults(q);
+    });
+  }
+
+  if (clearBtn && input) {
+    clearBtn.addEventListener('click', () => {
+      input.value = '';
+      input.focus();
+      const url = new URL(window.location.href);
+      url.searchParams.delete('q');
+      window.history.replaceState({}, '', url.toString());
+      renderResults('');
+    });
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement !== input) {
+      e.preventDefault();
+      input?.focus();
+    }
+  });
+
+  initSearch();
+</script>
