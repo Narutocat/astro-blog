@@ -33,6 +33,7 @@
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
       touch-action: none;
+      pointer-events: auto;
       z-index: 35;
       display: flex; align-items: center; justify-content: center;
     }
@@ -58,6 +59,7 @@
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       gap: 2px;
       touch-action: none;
+      pointer-events: auto;
       z-index: 35;
       cursor: pointer;
       backdrop-filter: blur(6px);
@@ -69,8 +71,16 @@
       transform: scale(0.95);
     }
     #touch-interact-btn span { font-size: 11px; font-weight: 500; opacity: 0.9; }
-    @media (hover: hover) and (pointer: fine) {
-      #virtual-joystick, #touch-interact-btn { opacity: 0.75; }
+    @media (hover: hover) and (pointer: fine) and (min-width: 721px) {
+      #virtual-joystick, #touch-interact-btn { display: none !important; }
+    }
+    @media (max-width: 720px) {
+      .hud-top { top: 8px; left: 10px; right: 10px; gap: 6px; }
+      .badge { padding: 4px 8px; font-size: 11px; }
+      .btn-mini { padding: 4px 8px; font-size: 11px; }
+      .hud-top .toolbar { display: none; width: 100%; justify-content: flex-end; gap: 5px; }
+      .hud-top .toolbar.open { display: flex; }
+      #btn-toolbar-toggle { display: inline-flex !important; }
     }
     canvas#game {
       display: block; width: 100%; height: 100%;
@@ -273,6 +283,7 @@
           <span class="diamond"></span>
           <span id="area-label">森荫镇 · 沧海龙女·澜音 (四向 S F1/8)</span>
         </div>
+        <button type="button" class="btn-mini" id="btn-toolbar-toggle" style="display:none;">⚙ 工具</button>
       </div>
       <div class="toolbar">
         <button class="btn-mini" id="btn-mood" title="切换光照时段 (L)">☀ 晨雾森林</button>
@@ -881,8 +892,9 @@
 
   dlgBox.addEventListener('click', advanceDialogue);
 
+  const INTERACT_RADIUS = 78;
   function findNearestNpc() {
-    let best = null, bestD = 76;
+    let best = null, bestD = INTERACT_RADIUS;
     for (const n of NPCS) {
       const d = Math.hypot(player.x - n.x, player.y - n.y);
       if (d < bestD) { bestD = d; best = n; }
@@ -905,20 +917,34 @@
     if (k === 'z') toggleZoom();
     if (k === 't') toggleAutoWalk();
     if (k === 'e' || k === ' ' || k === 'enter') {
-      if (!started && k === 'enter') startGame();
+      if (!started && (k === 'enter' || k === ' ')) { e.preventDefault(); startGame(); }
       else if (started) { e.preventDefault(); tryInteract(); }
     }
   });
   window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 
-  // Virtual Joystick (bottom-left) + Interact Button (bottom-right)
+  // Mobile toolbar toggle
+  const btnToolbarToggle = document.getElementById('btn-toolbar-toggle');
+  const toolbarEl = document.querySelector('.toolbar');
+  if (btnToolbarToggle && toolbarEl) {
+    btnToolbarToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = toolbarEl.classList.toggle('open');
+      btnToolbarToggle.classList.toggle('active', open);
+    });
+  }
+
+  // Virtual Joystick (bottom-left) + Interact Button (bottom-right) using Pointer Events
   const joyEl = document.getElementById('virtual-joystick');
   const knobEl = document.getElementById('joystick-knob');
   const interactBtn = document.getElementById('touch-interact-btn');
+  const joyVec = { x: 0, y: 0, active: false };
+  let moveTarget = null;
   let joyPointerId = null;
 
   function resetJoystick() {
     joyPointerId = null;
+    joyVec.x = 0; joyVec.y = 0; joyVec.active = false;
     touchDirs.up = touchDirs.down = touchDirs.left = touchDirs.right = false;
     if (knobEl) knobEl.style.transform = 'translate(0px, 0px)';
   }
@@ -928,7 +954,7 @@
     const rect = joyEl.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
-    const maxR = rect.width * 0.34;
+    const maxR = rect.width * 0.36;
     let dx = clientX - cx;
     let dy = clientY - cy;
     const dist = Math.hypot(dx, dy);
@@ -938,7 +964,16 @@
     }
     knobEl.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
 
-    const dead = 10;
+    const dead = 8;
+    if (dist > dead) {
+      const mag = Math.min(1, (dist - dead) / (maxR - dead));
+      joyVec.x = (dx / dist) * mag;
+      joyVec.y = (dy / dist) * mag;
+      joyVec.active = true;
+      moveTarget = null;
+    } else {
+      joyVec.x = 0; joyVec.y = 0; joyVec.active = false;
+    }
     touchDirs.left = dx < -dead;
     touchDirs.right = dx > dead;
     touchDirs.up = dy < -dead;
@@ -948,8 +983,9 @@
   if (joyEl) {
     joyEl.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      e.stopPropagation();
       joyPointerId = e.pointerId;
-      joyEl.setPointerCapture?.(e.pointerId);
+      try { joyEl.setPointerCapture(e.pointerId); } catch (_) {}
       updateJoystick(e.clientX, e.clientY);
     });
     joyEl.addEventListener('pointermove', (e) => {
@@ -957,44 +993,56 @@
       e.preventDefault();
       updateJoystick(e.clientX, e.clientY);
     });
-    joyEl.addEventListener('pointerup', (e) => {
-      if (e.pointerId === joyPointerId) { e.preventDefault(); resetJoystick(); }
-    });
-    joyEl.addEventListener('pointercancel', (e) => {
-      if (e.pointerId === joyPointerId) resetJoystick();
-    });
+    const endJoy = (e) => {
+      if (e.pointerId === joyPointerId) {
+        e.preventDefault();
+        try { joyEl.releasePointerCapture(e.pointerId); } catch (_) {}
+        resetJoystick();
+      }
+    };
+    joyEl.addEventListener('pointerup', endJoy);
+    joyEl.addEventListener('pointercancel', endJoy);
+    joyEl.addEventListener('lostpointercapture', resetJoystick);
   }
 
   if (interactBtn) {
     interactBtn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      e.stopPropagation();
       if (!started) startGame();
       else tryInteract();
     });
   }
 
-  // Click on canvas to interact with NPC or start
-  canvas.addEventListener('click', (e) => {
+  // Tap/click on canvas: interact with nearby NPC, or move toward tapped ground
+  canvas.addEventListener('pointerdown', (e) => {
     if (!started) return;
     if (activeDlg) { advanceDialogue(); return; }
     const rect = canvas.getBoundingClientRect();
     const wx = (e.clientX - rect.left) - W / 2 + camera.x;
     const wy = (e.clientY - rect.top) - H / 2 + camera.y;
     for (const n of NPCS) {
-      if (Math.hypot(wx - n.x, wy - (n.y - 24)) < 38 && Math.hypot(player.x - n.x, player.y - n.y) < 120) {
+      if (Math.hypot(wx - n.x, wy - (n.y - 24)) < 40 && Math.hypot(player.x - n.x, player.y - n.y) < INTERACT_RADIUS) {
+        moveTarget = null;
         openDialogue(n);
         return;
       }
     }
+    moveTarget = { x: wx, y: wy };
   });
 
   function startGame() {
+    if (started) return;
     started = true;
     titleOverlay.classList.add('hidden');
     if (!audioOn) toggleAudio();
     showToast('欢迎来到森荫镇！靠近村民按 E 对话');
   }
-  document.getElementById('btn-start').addEventListener('click', startGame);
+  document.getElementById('btn-start').addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
+  titleOverlay.addEventListener('click', (e) => {
+    if (e.target.closest('#btn-mood-title')) return;
+    startGame();
+  });
 
   // =========================================================================
   // 7. COLLISION & UPDATE
@@ -1035,10 +1083,27 @@
     // Player movement
     let ix = 0, iy = 0;
     if (started && !activeDlg) {
-      if (keys['w'] || keys['arrowup'] || touchDirs.up) iy -= 1;
-      if (keys['s'] || keys['arrowdown'] || touchDirs.down) iy += 1;
-      if (keys['a'] || keys['arrowleft'] || touchDirs.left) ix -= 1;
-      if (keys['d'] || keys['arrowright'] || touchDirs.right) ix += 1;
+      if (keys['w'] || keys['arrowup']) iy -= 1;
+      if (keys['s'] || keys['arrowdown']) iy += 1;
+      if (keys['a'] || keys['arrowleft']) ix -= 1;
+      if (keys['d'] || keys['arrowright']) ix += 1;
+      if (ix !== 0 || iy !== 0) {
+        moveTarget = null;
+      } else if (joyVec.active) {
+        ix = joyVec.x;
+        iy = joyVec.y;
+        moveTarget = null;
+      } else if (moveTarget) {
+        const mdx = moveTarget.x - player.x;
+        const mdy = moveTarget.y - player.y;
+        const mdist = Math.hypot(mdx, mdy);
+        if (mdist > 8) {
+          ix = mdx / mdist;
+          iy = mdy / mdist;
+        } else {
+          moveTarget = null;
+        }
+      }
     }
 
     player.sprinting = !!(keys['shift']);
@@ -1530,7 +1595,7 @@
     // Floating [E] prompt above nearby NPC
     if (!isPlayer && started && !activeDlg) {
       const d = Math.hypot(player.x - ent.x, player.y - ent.y);
-      if (d < 78) {
+      if (d < INTERACT_RADIUS) {
         const py = ent.y - footOffset - 10 + Math.sin(now * 0.006) * 3;
         ctx.fillStyle = 'rgba(18, 24, 20, 0.88)';
         ctx.strokeStyle = '#f2cc78';
