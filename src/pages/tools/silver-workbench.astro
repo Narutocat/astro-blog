@@ -1,0 +1,870 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="AI 内容质检工作台" description="纯前端内容生产管线演示：选题管理、规则质检、排期与数据复盘，数据仅存浏览器本地。">
+  <div class="wb-head">
+    <a href="/projects/" class="back-link" style="margin-bottom:0.75rem;">← 返回项目</a>
+    <div class="wb-title-row">
+      <h1 class="hero-title" style="margin:0;">AI 内容质检工作台</h1>
+      <span class="wb-badge">演示数据 · 零隐私上传</span>
+    </div>
+    <p class="hero-subtitle" style="margin-top:0.5rem;">
+      纯前端内容生产管线演示：选题管理、规则质检、排期与数据复盘，所有数据仅保存在访客浏览器本地。
+    </p>
+    <div class="wb-head-actions">
+      <button type="button" id="btn-reset-demo" class="wb-btn-ghost">↻ 恢复演示数据</button>
+    </div>
+  </div>
+
+  <!-- 手机触屏优先：大按钮模块切换 -->
+  <nav class="wb-tabs" aria-label="工作台模块" role="tablist">
+    <button type="button" class="wb-tab active" data-tab="topics" role="tab" aria-selected="true">1. 选题库</button>
+    <button type="button" class="wb-tab" data-tab="drafts" role="tab" aria-selected="false">2. 稿件管理</button>
+    <button type="button" class="wb-tab" data-tab="qa" role="tab" aria-selected="false">3. 自动质检</button>
+    <button type="button" class="wb-tab" data-tab="schedule" role="tab" aria-selected="false">4. 排期表</button>
+    <button type="button" class="wb-tab" data-tab="analytics" role="tab" aria-selected="false">5. 数据复盘</button>
+  </nav>
+
+  <!-- 1. 选题库 -->
+  <section id="panel-topics" class="wb-panel active">
+    <div class="wb-card">
+      <h2 class="wb-card-title">新增演示选题</h2>
+      <div class="wb-form-grid">
+        <select id="topic-cat-input" class="wb-input" aria-label="选择栏目">
+          <option value="科技资讯">科技资讯</option>
+          <option value="产品评测">产品评测</option>
+          <option value="教程笔记">教程笔记</option>
+        </select>
+        <input type="text" id="topic-title-input" class="wb-input" placeholder="输入新选题标题…" />
+        <button type="button" id="btn-add-topic" class="wb-btn-primary">添加选题</button>
+      </div>
+    </div>
+
+    <div class="wb-filter-row" id="topic-filters">
+      <button type="button" class="chip active" data-cat="">全部</button>
+      <button type="button" class="chip" data-cat="科技资讯">科技资讯</button>
+      <button type="button" class="chip" data-cat="产品评测">产品评测</button>
+      <button type="button" class="chip" data-cat="教程笔记">教程笔记</button>
+    </div>
+
+    <div id="topics-list" class="wb-list"></div>
+  </section>
+
+  <!-- 2. 稿件管理 -->
+  <section id="panel-drafts" class="wb-panel" hidden>
+    <div class="wb-card">
+      <div class="wb-card-head">
+        <h2 class="wb-card-title" id="draft-form-title">新建 / 编辑稿件</h2>
+        <button type="button" id="btn-new-draft" class="wb-btn-ghost">清空新建</button>
+      </div>
+      <input type="hidden" id="draft-id-input" />
+      <div class="wb-stack">
+        <label class="wb-label">
+          <span>所属栏目</span>
+          <select id="draft-cat-input" class="wb-input">
+            <option value="科技资讯">科技资讯</option>
+            <option value="产品评测">产品评测</option>
+            <option value="教程笔记">教程笔记</option>
+          </select>
+        </label>
+        <label class="wb-label">
+          <span>稿件标题（建议 15–25 字）</span>
+          <input type="text" id="draft-title-input" class="wb-input" placeholder="输入稿件标题…" />
+        </label>
+        <label class="wb-label">
+          <span>来源链接（必填）</span>
+          <input type="url" id="draft-source-input" class="wb-input" placeholder="https://example.com/source" />
+        </label>
+        <label class="wb-label">
+          <span>稿件正文（建议 600–1000 字）</span>
+          <textarea id="draft-body-input" class="wb-textarea" rows="7" placeholder="输入正文内容…"></textarea>
+        </label>
+        <button type="button" id="btn-save-draft" class="wb-btn-primary">保存稿件到本地</button>
+      </div>
+    </div>
+
+    <div id="drafts-list" class="wb-list"></div>
+  </section>
+
+  <!-- 3. 自动质检 -->
+  <section id="panel-qa" class="wb-panel" hidden>
+    <div class="wb-card">
+      <h2 class="wb-card-title">选择稿件并运行规则质检</h2>
+      <div class="wb-stack">
+        <select id="qa-draft-select" class="wb-input" aria-label="选择待质检稿件"></select>
+        <button type="button" id="btn-run-qa" class="wb-btn-primary">▶ 运行自动质检</button>
+      </div>
+    </div>
+
+    <div id="qa-results" class="wb-list"></div>
+  </section>
+
+  <!-- 4. 排期表 -->
+  <section id="panel-schedule" class="wb-panel" hidden>
+    <div class="wb-card">
+      <h2 class="wb-card-title">一周排期表（每日 3 个时段）</h2>
+      <p class="wb-hint">点击任意时段下拉框，即可将演示稿件排入对应时间。</p>
+      <div id="schedule-grid" class="wb-schedule-grid"></div>
+    </div>
+  </section>
+
+  <!-- 5. 数据复盘 -->
+  <section id="panel-analytics" class="wb-panel" hidden>
+    <div class="wb-card">
+      <h2 class="wb-card-title">录入模拟复盘数据</h2>
+      <div class="wb-form-grid-2">
+        <select id="ana-cat-input" class="wb-input" aria-label="栏目">
+          <option value="科技资讯">科技资讯</option>
+          <option value="产品评测">产品评测</option>
+          <option value="教程笔记">教程笔记</option>
+        </select>
+        <input type="text" id="ana-title-input" class="wb-input" placeholder="文章标题" />
+        <input type="number" id="ana-imp-input" class="wb-input" placeholder="展现量" min="0" />
+        <input type="number" id="ana-read-input" class="wb-input" placeholder="阅读量" min="0" />
+        <input type="number" id="ana-like-input" class="wb-input" placeholder="点赞数" min="0" />
+        <input type="number" id="ana-cmt-input" class="wb-input" placeholder="评论数" min="0" />
+        <input type="number" id="ana-fan-input" class="wb-input" placeholder="涨粉数" min="0" />
+        <button type="button" id="btn-add-ana" class="wb-btn-primary">录入并计算</button>
+      </div>
+    </div>
+
+    <div class="wb-card">
+      <h2 class="wb-card-title">按栏目阅读率排名（演示数据）</h2>
+      <div id="ana-ranking" class="wb-list"></div>
+    </div>
+
+    <div id="ana-list" class="wb-list"></div>
+  </section>
+
+  <div id="wb-toast" class="wb-toast" role="status" aria-live="polite"></div>
+</BaseLayout>
+
+<style>
+  .wb-head {
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .wb-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+  .wb-badge {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid rgba(223, 163, 88, 0.35);
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+  }
+  .wb-head-actions {
+    margin-top: 0.9rem;
+  }
+  .wb-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+  }
+  @media (min-width: 640px) {
+    .wb-tabs {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+  .wb-tab {
+    min-height: 44px;
+    padding: 0.5rem 0.6rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .wb-tab.active {
+    background: var(--accent-soft);
+    border-color: rgba(223, 163, 88, 0.45);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .wb-panel[hidden] {
+    display: none;
+  }
+  .wb-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 1.1rem;
+    margin-bottom: 1rem;
+  }
+  .wb-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+  .wb-card-title {
+    margin: 0 0 0.75rem;
+    font-size: 1.02rem;
+    color: var(--text-primary);
+  }
+  .wb-card-head .wb-card-title {
+    margin-bottom: 0;
+  }
+  .wb-hint {
+    margin: 0 0 0.85rem;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+  .wb-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .wb-form-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+  .wb-form-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+  @media (min-width: 640px) {
+    .wb-form-grid {
+      grid-template-columns: 140px 1fr auto;
+    }
+    .wb-form-grid-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .wb-label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+  }
+  .wb-input,
+  .wb-textarea {
+    width: 100%;
+    padding: 0.62rem 0.8rem;
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.92rem;
+    outline: none;
+  }
+  .wb-input:focus,
+  .wb-textarea:focus {
+    border-color: var(--accent);
+  }
+  .wb-btn-primary {
+    min-height: 44px;
+    padding: 0.55rem 1.1rem;
+    border-radius: var(--radius-sm);
+    border: none;
+    background: var(--accent);
+    color: #111317;
+    font-size: 0.9rem;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .wb-btn-primary:hover {
+    background: var(--accent-hover);
+  }
+  .wb-btn-ghost {
+    min-height: 38px;
+    padding: 0.38rem 0.8rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.84rem;
+    cursor: pointer;
+  }
+  .wb-btn-ghost:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .wb-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 1rem;
+  }
+  .wb-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  :global(.wb-item) {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 0.95rem 1.05rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  :global(.wb-item-top) {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.65rem;
+  }
+  :global(.wb-item-title) {
+    margin: 0;
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  :global(.wb-item-meta) {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  :global(.wb-item-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  :global(.wb-pill-ok) {
+    font-size: 0.76rem;
+    color: #8fd1a6;
+    background: rgba(143, 209, 166, 0.12);
+    border: 1px solid rgba(143, 209, 166, 0.3);
+    padding: 0.12rem 0.5rem;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  :global(.wb-pill-warn) {
+    font-size: 0.76rem;
+    color: #e58e73;
+    background: rgba(229, 142, 115, 0.14);
+    border: 1px solid rgba(229, 142, 115, 0.32);
+    padding: 0.12rem 0.5rem;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .wb-schedule-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+  }
+  @media (min-width: 640px) {
+    .wb-schedule-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  :global(.wb-day-card) {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.85rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+  :global(.wb-day-title) {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  :global(.wb-slot-row) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+  }
+  .wb-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 1.5rem;
+    transform: translate(-50%, 16px);
+    background: #232833;
+    border: 1px solid rgba(223, 163, 88, 0.4);
+    color: var(--text-primary);
+    padding: 0.55rem 1rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 100;
+  }
+  .wb-toast.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+</style>
+
+<script>
+  const STORAGE_KEY = 'mistmoon_ai_workbench_v1';
+
+  const LONG_BODY_1 =
+    '在日常前端工程与 AI 工具落地过程中，纯静态架构配合浏览器本地存储正在成为个人开发者的高效选择。相比传统需要维护数据库与后端接口的方案，将核心逻辑下沉到客户端不仅能显著降低服务器成本，还能从根本上避免敏感草稿与测试数据上传到第三方服务器。' +
+    '以本工作台为例，整个内容生产管线被拆分为选题池、草稿编辑器、规则质检引擎、周度排期表与数据复盘五个独立模块。每个模块之间通过标准化的 JSON 结构通信，并统一持久化在浏览器的 localStorage 中。' +
+    '在规则质检环节，系统会自动校验标题字数是否落在合理区间、正文篇幅是否充足、是否附带可追溯的参考来源链接，同时扫描文本中可能引发合规风险的价格数字或绝对化用语。' +
+    '这种纯前端的轻量级质检机制，既能帮助作者在发布前快速自查，也非常适合作为自动化工作流的前置关卡。随着浏览器 WebAssembly 与本地模型推理能力的成熟，未来甚至可以在离线状态下完成更复杂的语义摘要与多端同步。' +
+    '对于独立开发者而言，保持工具链的克制与透明，往往比盲目堆砌云端服务更能带来持久的创作自由。在后续实验中，我们还将继续探索更多零后端、高响应的静态工程实践，欢迎持续关注与交流。';
+
+  const LONG_BODY_2 =
+    '当我们将 HTML5 Canvas 用于轻量级网页小游戏开发时，如何在手机竖屏与桌面宽屏之间取得一致的操控体验，往往是决定试玩留存的关键。' +
+    '在桌面端，玩家习惯使用 WASD 或方向键配合 Shift 冲刺、E 键触发交互；但在手机触屏环境下，如果仅仅把桌面按钮缩小塞进屏幕，极易出现误触、页面跟着滑动或双指缩放等糟糕体验。' +
+    '因此，在移动优先的设计思路下，第一步应当锁定视口缩放与浏览器默认手势，通过 touch-action: none 与 overscroll-behavior: none 彻底禁止页面滚动和下拉刷新。' +
+    '第二步则是将核心操作区固定在拇指自然覆盖的左下角与右下角：左下角提供带死区判断的虚拟摇杆，平滑映射四方向输入；右下角放置大尺寸高对比度的交互按钮，确保单手或双手握持时都能准确触发。' +
+    '此外，精灵图渲染管线需要严格保持像素对齐与固定显示比例，避免不同设备像素比下出现模糊或抖动。通过这些细致的工程打磨，即使是纯静态部署的小游戏，也能在手机浏览器里获得接近原生应用的跟手反馈。';
+
+  function getDefaultState() {
+    return {
+      topics: [
+        { id: 't1', category: '科技资讯', title: '2026 纯静态博客与边缘计算部署趋势观察', used: false },
+        { id: 't2', category: '科技资讯', title: '浏览器本地存储与零后端架构的适用边界', used: true },
+        { id: 't3', category: '科技资讯', title: 'WebGPU 与 Canvas 2D 在轻量网页应用中的取舍', used: false },
+        { id: 't4', category: '产品评测', title: '主流静态站点生成器构建速度与体积对比', used: false },
+        { id: 't5', category: '产品评测', title: '三款开源 Markdown 编辑器移动端适配实测', used: false },
+        { id: 't6', category: '产品评测', title: '轻量级本地图床与边缘缓存方案横向体验', used: true },
+        { id: 't7', category: '教程笔记', title: '用原生 JS 实现手机端防误触虚拟摇杆', used: false },
+        { id: 't8', category: '教程笔记', title: '纯前端规则引擎：正则扫描与字数统计实践', used: false },
+        { id: 't9', category: '教程笔记', title: 'Cloudflare Pages 与 Access 登录保护配置笔记', used: false },
+      ],
+      drafts: [
+        {
+          id: 'd1',
+          category: '教程笔记',
+          title: '纯前端内容生产管线与本地质检实践',
+          source: 'https://example.com/docs/local-pipeline',
+          body: LONG_BODY_1,
+        },
+        {
+          id: 'd2',
+          category: '产品评测',
+          title: '网页小游戏手机触屏虚拟摇杆适配实测',
+          source: 'https://example.com/docs/mobile-joystick',
+          body: LONG_BODY_2,
+        },
+      ],
+      schedule: {
+        '周一-07:30': 'd1',
+        '周三-19:00': 'd2',
+      },
+      analytics: [
+        { id: 'a1', category: '科技资讯', title: '纯静态架构实践（演示）', imp: 4200, read: 1180, like: 86, cmt: 19, fan: 24 },
+        { id: 'a2', category: '教程笔记', title: '触屏虚拟摇杆适配（演示）', imp: 3600, read: 1260, like: 112, cmt: 27, fan: 35 },
+        { id: 'a3', category: '产品评测', title: '静态生成器对比（演示）', imp: 2900, read: 750, like: 54, cmt: 11, fan: 12 },
+      ],
+    };
+  }
+
+  let state = loadState();
+  let topicFilter = '';
+  let toastTimer = null;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {}
+    return getDefaultState();
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {}
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('wb-toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('visible'), 2000);
+  }
+
+  // Tab switching
+  document.querySelectorAll('.wb-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.getAttribute('data-tab');
+      document.querySelectorAll('.wb-tab').forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      document.querySelectorAll('.wb-panel').forEach((p) => {
+        p.hidden = p.id !== `panel-${target}`;
+      });
+      if (target === 'qa') renderQaSelect();
+      if (target === 'schedule') renderSchedule();
+    });
+  });
+
+  // Reset demo data
+  document.getElementById('btn-reset-demo')?.addEventListener('click', () => {
+    state = getDefaultState();
+    saveState();
+    renderAll();
+    showToast('已恢复初始演示数据');
+  });
+
+  // 1. Topics
+  function renderTopics() {
+    const list = document.getElementById('topics-list');
+    if (!list) return;
+    const items = topicFilter ? state.topics.filter((t) => t.category === topicFilter) : state.topics;
+    list.innerHTML = '';
+    for (const t of items) {
+      const card = document.createElement('div');
+      card.className = 'wb-item';
+      card.innerHTML = `
+        <div class="wb-item-top">
+          <h3 class="wb-item-title">${escapeHtml(t.title)}</h3>
+          <span class="${t.used ? 'wb-pill-ok' : 'wb-pill-warn'}">${t.used ? '已用' : '待写'}</span>
+        </div>
+        <div class="wb-item-meta"><span>栏目：${escapeHtml(t.category)}</span></div>
+        <div class="wb-item-actions">
+          <button type="button" class="wb-btn-ghost" data-toggle-topic="${t.id}">${t.used ? '标为待写' : '标记已用'}</button>
+        </div>
+      `;
+      card.querySelector('[data-toggle-topic]')?.addEventListener('click', () => {
+        t.used = !t.used;
+        saveState();
+        renderTopics();
+      });
+      list.appendChild(card);
+    }
+  }
+
+  document.getElementById('btn-add-topic')?.addEventListener('click', () => {
+    const cat = (document.getElementById('topic-cat-input') as HTMLSelectElement).value;
+    const titleEl = document.getElementById('topic-title-input') as HTMLInputElement;
+    const title = titleEl.value.trim();
+    if (!title) { showToast('请输入选题标题'); return; }
+    state.topics.unshift({ id: `t${Date.now()}`, category: cat, title, used: false });
+    titleEl.value = '';
+    saveState();
+    renderTopics();
+    showToast('已添加演示选题');
+  });
+
+  document.querySelectorAll('#topic-filters .chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      topicFilter = chip.getAttribute('data-cat') || '';
+      document.querySelectorAll('#topic-filters .chip').forEach((c) => c.classList.toggle('active', c === chip));
+      renderTopics();
+    });
+  });
+
+  // 2. Drafts
+  function renderDrafts() {
+    const list = document.getElementById('drafts-list');
+    if (!list) return;
+    list.innerHTML = '';
+    for (const d of state.drafts) {
+      const card = document.createElement('div');
+      card.className = 'wb-item';
+      card.innerHTML = `
+        <div class="wb-item-top">
+          <h3 class="wb-item-title">${escapeHtml(d.title)}</h3>
+          <span class="wb-pill-ok">${escapeHtml(d.category)}</span>
+        </div>
+        <div class="wb-item-meta">
+          <span>标题 ${d.title.length} 字</span>
+          <span>正文 ${d.body.length} 字</span>
+        </div>
+        <div class="wb-item-actions">
+          <button type="button" class="wb-btn-ghost" data-edit-draft="${d.id}">编辑</button>
+          <button type="button" class="wb-btn-ghost" data-qa-draft="${d.id}">去质检</button>
+          <button type="button" class="wb-btn-ghost" data-del-draft="${d.id}">删除</button>
+        </div>
+      `;
+      card.querySelector('[data-edit-draft]')?.addEventListener('click', () => {
+        (document.getElementById('draft-id-input') as HTMLInputElement).value = d.id;
+        (document.getElementById('draft-cat-input') as HTMLSelectElement).value = d.category;
+        (document.getElementById('draft-title-input') as HTMLInputElement).value = d.title;
+        (document.getElementById('draft-source-input') as HTMLInputElement).value = d.source;
+        (document.getElementById('draft-body-input') as HTMLTextAreaElement).value = d.body;
+        showToast('已载入稿件到编辑区');
+      });
+      card.querySelector('[data-qa-draft]')?.addEventListener('click', () => {
+        (document.querySelector('.wb-tab[data-tab="qa"]') as HTMLButtonElement)?.click();
+        (document.getElementById('qa-draft-select') as HTMLSelectElement).value = d.id;
+        runQaCheck(d.id);
+      });
+      card.querySelector('[data-del-draft]')?.addEventListener('click', () => {
+        state.drafts = state.drafts.filter((x) => x.id !== d.id);
+        saveState();
+        renderDrafts();
+        renderQaSelect();
+        showToast('已删除稿件');
+      });
+      list.appendChild(card);
+    }
+  }
+
+  document.getElementById('btn-new-draft')?.addEventListener('click', () => {
+    (document.getElementById('draft-id-input') as HTMLInputElement).value = '';
+    (document.getElementById('draft-title-input') as HTMLInputElement).value = '';
+    (document.getElementById('draft-source-input') as HTMLInputElement).value = '';
+    (document.getElementById('draft-body-input') as HTMLTextAreaElement).value = '';
+  });
+
+  document.getElementById('btn-save-draft')?.addEventListener('click', () => {
+    const id = (document.getElementById('draft-id-input') as HTMLInputElement).value.trim();
+    const category = (document.getElementById('draft-cat-input') as HTMLSelectElement).value;
+    const title = (document.getElementById('draft-title-input') as HTMLInputElement).value.trim();
+    const source = (document.getElementById('draft-source-input') as HTMLInputElement).value.trim();
+    const body = (document.getElementById('draft-body-input') as HTMLTextAreaElement).value.trim();
+    if (!title) { showToast('请填写稿件标题'); return; }
+    if (id) {
+      const idx = state.drafts.findIndex((x) => x.id === id);
+      if (idx !== -1) state.drafts[idx] = { id, category, title, source, body };
+    } else {
+      state.drafts.unshift({ id: `d${Date.now()}`, category, title, source, body });
+    }
+    saveState();
+    renderDrafts();
+    renderQaSelect();
+    showToast('稿件已保存到本地');
+  });
+
+  // 3. Auto QA
+  function renderQaSelect() {
+    const sel = document.getElementById('qa-draft-select') as HTMLSelectElement | null;
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = '';
+    for (const d of state.drafts) {
+      const opt = document.createElement('option');
+      opt.value = d.id;
+      opt.textContent = `[${d.category}] ${d.title}`;
+      sel.appendChild(opt);
+    }
+    if (prev && state.drafts.some((d) => d.id === prev)) sel.value = prev;
+  }
+
+  function runQaCheck(draftId) {
+    const container = document.getElementById('qa-results');
+    if (!container) return;
+    const draft = state.drafts.find((d) => d.id === draftId);
+    if (!draft) {
+      container.innerHTML = '<div class="wb-item">暂无可质检的稿件。</div>';
+      return;
+    }
+
+    const titleLen = draft.title.trim().length;
+    const bodyLen = draft.body.trim().length;
+    const hasSource = /^https?:\/\/\S+/i.test(draft.source.trim());
+
+    const combinedText = `${draft.title}\n${draft.body}`;
+    const priceMatches = combinedText.match(/(?:¥|￥)\s*\d+(?:\.\d+)?|\d+(?:\.\d+)?\s*元/g) || [];
+    const absMatches = combinedText.match(/最(?:佳|好|强|低|高|便宜)|第一|包治|根治|100%|绝对|唯一/g) || [];
+
+    const checks = [
+      {
+        name: '标题字数（15–25 字）',
+        ok: titleLen >= 15 && titleLen <= 25,
+        detail: `当前 ${titleLen} 字${titleLen < 15 ? '（偏短）' : titleLen > 25 ? '（偏长）' : '（符合规范）'}`,
+      },
+      {
+        name: '正文字数（600–1000 字）',
+        ok: bodyLen >= 600 && bodyLen <= 1000,
+        detail: `当前 ${bodyLen} 字${bodyLen < 600 ? '（不足 600 字）' : bodyLen > 1000 ? '（超过 1000 字）' : '（符合规范）'}`,
+      },
+      {
+        name: '来源链接必填',
+        ok: hasSource,
+        detail: hasSource ? `已填写：${draft.source}` : '缺少有效 http/https 来源链接',
+      },
+      {
+        name: '价格数字扫描',
+        ok: priceMatches.length === 0,
+        detail: priceMatches.length === 0 ? '未发现价格或金额表述' : `检测到敏感价格词：${[...new Set(priceMatches)].join('、')}`,
+      },
+      {
+        name: '绝对化用语扫描',
+        ok: absMatches.length === 0,
+        detail: absMatches.length === 0 ? '未发现绝对化用语' : `检测到绝对化用语：${[...new Set(absMatches)].join('、')}`,
+      },
+    ];
+
+    container.innerHTML = '';
+    for (const c of checks) {
+      const card = document.createElement('div');
+      card.className = 'wb-item';
+      card.innerHTML = `
+        <div class="wb-item-top">
+          <h3 class="wb-item-title">${c.name}</h3>
+          <span class="${c.ok ? 'wb-pill-ok' : 'wb-pill-warn'}">${c.ok ? '通过' : '报警'}</span>
+        </div>
+        <div class="wb-item-meta"><span>${escapeHtml(c.detail)}</span></div>
+      `;
+      container.appendChild(card);
+    }
+  }
+
+  document.getElementById('btn-run-qa')?.addEventListener('click', () => {
+    const sel = document.getElementById('qa-draft-select') as HTMLSelectElement;
+    runQaCheck(sel.value);
+  });
+
+  // 4. Weekly Schedule
+  function renderSchedule() {
+    const grid = document.getElementById('schedule-grid');
+    if (!grid) return;
+    const days = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+    const slots = ['07:30', '12:00', '19:00'];
+    grid.innerHTML = '';
+
+    for (const day of days) {
+      const dayCard = document.createElement('div');
+      dayCard.className = 'wb-day-card';
+      dayCard.innerHTML = `<div class="wb-day-title">${day}</div>`;
+
+      for (const slot of slots) {
+        const key = `${day}-${slot}`;
+        const row = document.createElement('div');
+        row.className = 'wb-slot-row';
+        const label = document.createElement('span');
+        label.textContent = slot;
+        const sel = document.createElement('select');
+        sel.className = 'wb-input';
+        sel.style.padding = '0.35rem 0.5rem';
+        sel.style.fontSize = '0.82rem';
+
+        const emptyOpt = document.createElement('option');
+        emptyOpt.value = '';
+        emptyOpt.textContent = '— 空闲 —';
+        sel.appendChild(emptyOpt);
+
+        for (const d of state.drafts) {
+          const opt = document.createElement('option');
+          opt.value = d.id;
+          opt.textContent = d.title;
+          sel.appendChild(opt);
+        }
+        sel.value = state.schedule[key] || '';
+        sel.addEventListener('change', () => {
+          if (sel.value) state.schedule[key] = sel.value;
+          else delete state.schedule[key];
+          saveState();
+          showToast(`已更新 ${day} ${slot} 排期`);
+        });
+
+        row.append(label, sel);
+        dayCard.appendChild(row);
+      }
+      grid.appendChild(dayCard);
+    }
+  }
+
+  // 5. Analytics
+  function renderAnalytics() {
+    const rankEl = document.getElementById('ana-ranking');
+    const listEl = document.getElementById('ana-list');
+    if (!rankEl || !listEl) return;
+
+    const byCat = new Map<string, { imp: number; read: number; count: number }>();
+    for (const a of state.analytics) {
+      const cur = byCat.get(a.category) || { imp: 0, read: 0, count: 0 };
+      cur.imp += Number(a.imp) || 0;
+      cur.read += Number(a.read) || 0;
+      cur.count += 1;
+      byCat.set(a.category, cur);
+    }
+
+    const ranked = Array.from(byCat.entries())
+      .map(([cat, v]) => ({
+        cat,
+        rate: v.imp > 0 ? (v.read / v.imp) * 100 : 0,
+        read: v.read,
+        imp: v.imp,
+      }))
+      .sort((a, b) => b.rate - a.rate);
+
+    rankEl.innerHTML = '';
+    ranked.forEach((r, idx) => {
+      const row = document.createElement('div');
+      row.className = 'wb-item';
+      row.innerHTML = `
+        <div class="wb-item-top">
+          <h3 class="wb-item-title">#${idx + 1} ${escapeHtml(r.cat)}</h3>
+          <span class="wb-pill-ok">阅读率 ${r.rate.toFixed(1)}%</span>
+        </div>
+        <div class="wb-item-meta"><span>展现 ${r.imp} · 阅读 ${r.read}</span></div>
+      `;
+      rankEl.appendChild(row);
+    });
+
+    listEl.innerHTML = '';
+    for (const a of state.analytics) {
+      const rate = a.imp > 0 ? ((a.read / a.imp) * 100).toFixed(1) : '0.0';
+      const card = document.createElement('div');
+      card.className = 'wb-item';
+      card.innerHTML = `
+        <div class="wb-item-top">
+          <h3 class="wb-item-title">${escapeHtml(a.title)}</h3>
+          <span class="wb-pill-ok">${rate}%</span>
+        </div>
+        <div class="wb-item-meta">
+          <span>${escapeHtml(a.category)}</span>
+          <span>展现 ${a.imp}</span>
+          <span>阅读 ${a.read}</span>
+          <span>赞 ${a.like}</span>
+          <span>评 ${a.cmt}</span>
+          <span>粉 +${a.fan}</span>
+        </div>
+      `;
+      listEl.appendChild(card);
+    }
+  }
+
+  document.getElementById('btn-add-ana')?.addEventListener('click', () => {
+    const category = (document.getElementById('ana-cat-input') as HTMLSelectElement).value;
+    const titleEl = document.getElementById('ana-title-input') as HTMLInputElement;
+    const title = titleEl.value.trim();
+    const imp = Number((document.getElementById('ana-imp-input') as HTMLInputElement).value) || 0;
+    const read = Number((document.getElementById('ana-read-input') as HTMLInputElement).value) || 0;
+    const like = Number((document.getElementById('ana-like-input') as HTMLInputElement).value) || 0;
+    const cmt = Number((document.getElementById('ana-cmt-input') as HTMLInputElement).value) || 0;
+    const fan = Number((document.getElementById('ana-fan-input') as HTMLInputElement).value) || 0;
+    if (!title) { showToast('请输入文章标题'); return; }
+    state.analytics.unshift({ id: `a${Date.now()}`, category, title, imp, read, like, cmt, fan });
+    titleEl.value = '';
+    saveState();
+    renderAnalytics();
+    showToast('已录入复盘数据');
+  });
+
+  function escapeHtml(s: string): string {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderAll() {
+    renderTopics();
+    renderDrafts();
+    renderQaSelect();
+    renderSchedule();
+    renderAnalytics();
+  }
+
+  renderAll();
+</script>

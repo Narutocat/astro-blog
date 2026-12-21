@@ -1,0 +1,83 @@
+{
+  "character": "lanyin",
+  "title": "沧海龙女·澜音",
+  "archetype": "studio_64",
+  "perspective": "topdown4",
+  "fps": 9,
+  "cols": 8,
+  "rows": 4,
+  "rowOrder": [
+    "S",
+    "E",
+    "N",
+    "W"
+  ],
+  "sheets": {
+    "studio_64": {
+      "file": "lanyin_walk_topdown4_64.png",
+      "cell": 64,
+      "foot_y": 58,
+      "size": [
+        512,
+        256
+      ]
+    },
+    "hd_128": {
+      "file": "lanyin_walk_topdown4_128.png",
+      "cell": 128,
+      "foot_y": 120,
+      "size": [
+        1024,
+        512
+      ]
+    }
+  },
+  "sources": {
+    "S": "raw/Lanyin-S-walk-2x4-v1.webp",
+    "E": "raw/Lanyin-E-walk-2x4-v1.webp",
+    "N": "raw/Lanyin-N-walk-2x4-v1.webp",
+    "W": "mirrored_from_E"
+  },
+  "qcSummary": {
+    "S": {
+      "frames": 8,
+      "rawSize": [
+        1024,
+        1024
+      ],
+      "maxLeakPct": 0.0,
+      "anyClipped": false,
+      "mirroredFrom": null
+    },
+    "E": {
+      "frames": 8,
+      "rawSize": [
+        1024,
+        1024
+      ],
+      "maxLeakPct": 0.0,
+      "anyClipped": false,
+      "mirroredFrom": null
+    },
+    "N": {
+      "frames": 8,
+      "rawSize": [
+        1024,
+        1024
+      ],
+      "maxLeakPct": 0.0,
+      "anyClipped": false,
+      "mirroredFrom": null
+    },
+    "W": {
+      "frames": 8,
+      "rawSize": [
+        1024,
+        1024
+      ],
+      "maxLeakPct": 0.0,
+      "anyClipped": false,
+      "mirroredFrom": "E"
+    }
+  }
+}

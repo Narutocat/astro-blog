@@ -12,6 +12,7 @@ const pageTitle = title ? `${title} · ${SITE.title}` : SITE.title;
 const pathname = Astro.url.pathname;
 
 const isHome = pathname === '/' || pathname.startsWith('/blog/') || pathname.startsWith('/category/') || pathname.startsWith('/tag/');
+const isProjects = pathname.startsWith('/projects') || pathname.startsWith('/games/') || pathname.startsWith('/tools/');
 const isSearch = pathname.startsWith('/search');
 const isAbout = pathname.startsWith('/about');
 const currentYear = new Date().getFullYear();
@@ -36,6 +37,7 @@ const currentYear = new Date().getFullYear();
         </a>
         <nav class="site-nav" aria-label="主导航">
           <a href="/" class:list={['nav-link', { active: isHome }]} id="nav-posts">文章</a>
+          <a href="/projects/" class:list={['nav-link', { active: isProjects }]} id="nav-projects">项目</a>
           <a href="/search/" class:list={['nav-link', { active: isSearch }]} id="nav-search">搜索</a>
           <a href="/about/" class:list={['nav-link', { active: isAbout }]} id="nav-about">关于</a>
           <a href="https://gallery.mistmoon.dpdns.org/" class="nav-link" id="nav-gallery" target="_blank" rel="noopener">图库 ↗</a>

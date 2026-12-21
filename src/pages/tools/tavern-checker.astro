@@ -1,0 +1,761 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="SillyTavern 角色卡校验打包器" description="纯前端结构化解析、批量质检与本地 ZIP 打包工具，文件仅在浏览器本地处理，零上传。">
+  <div class="tc-head">
+    <a href="/projects/" class="back-link" style="margin-bottom:0.75rem;">← 返回项目</a>
+    <div class="tc-title-row">
+      <h1 class="hero-title" style="margin:0;">SillyTavern 角色卡校验打包器</h1>
+      <span class="tc-badge">本地处理 · 零上传</span>
+    </div>
+    <p class="hero-subtitle" style="margin-top:0.5rem;">
+      纯前端结构化解析、批量规则质检与 UTF-8 ZIP 打包工具。选择的 txt 文件仅在浏览器内存处理，绝不上传。
+    </p>
+  </div>
+
+  <!-- 导入与操作区 -->
+  <section class="tc-card">
+    <div class="tc-dropzone" id="tc-dropzone">
+      <p class="tc-drop-title">拖入多个 <code>.txt</code> 角色卡，或点击选择文件</p>
+      <p class="tc-drop-sub">支持多选 · 仅在浏览器本地读取，不经过任何服务器</p>
+      <label class="tc-btn-primary" for="tc-file-input" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">
+        选择本地 .txt 文件
+      </label>
+      <input type="file" id="tc-file-input" accept=".txt,text/plain" multiple hidden />
+    </div>
+
+    <details class="tc-paste-details">
+      <summary class="tc-paste-summary">＋ 粘贴文本新建一张角色卡</summary>
+      <div class="tc-stack" style="margin-top:0.75rem;">
+        <input type="text" id="tc-paste-filename" class="tc-input" placeholder="文件名（例如：林砚.txt）" />
+        <textarea id="tc-paste-text" class="tc-textarea" rows="6" placeholder="按 key: value 格式粘贴，例如：&#10;name: 林砚&#10;description: 26岁，星舰轮机长..."></textarea>
+        <button type="button" id="btn-add-paste" class="tc-btn-primary">解析并加入列表</button>
+      </div>
+    </details>
+
+    <div class="tc-action-bar">
+      <button type="button" id="btn-run-all" class="tc-btn-primary">▶ 批量运行质检</button>
+      <button type="button" id="btn-export-zip" class="tc-btn-secondary">📦 打包合格卡 (.zip)</button>
+      <button type="button" id="btn-export-report" class="tc-btn-ghost">📄 导出质检报告.txt</button>
+      <button type="button" id="btn-reset-demo" class="tc-btn-ghost">↻ 恢复 3 张演示卡</button>
+    </div>
+  </section>
+
+  <!-- 汇总栏 -->
+  <div class="tc-summary-bar" id="tc-summary-bar" aria-live="polite"></div>
+
+  <!-- 质检结果列表 -->
+  <section id="tc-results-list" class="tc-list" aria-label="角色卡质检结果列表"></section>
+
+  <div id="tc-toast" class="tc-toast" role="status" aria-live="polite"></div>
+</BaseLayout>
+
+<style>
+  .tc-head {
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .tc-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+  .tc-badge {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #8fd1a6;
+    background: rgba(143, 209, 166, 0.12);
+    border: 1px solid rgba(143, 209, 166, 0.35);
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+  }
+  .tc-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 1.1rem;
+    margin-bottom: 1rem;
+  }
+  .tc-dropzone {
+    border: 1.5px dashed var(--border-strong);
+    border-radius: var(--radius-md);
+    padding: 1.25rem 1rem;
+    text-align: center;
+    background: var(--bg);
+    transition: border-color 0.2s, background-color 0.2s;
+  }
+  .tc-dropzone.dragover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .tc-drop-title {
+    margin: 0 0 0.35rem;
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .tc-drop-sub {
+    margin: 0 0 0.9rem;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+  .tc-paste-details {
+    margin-top: 0.9rem;
+    border-top: 1px solid var(--border);
+    padding-top: 0.85rem;
+  }
+  .tc-paste-summary {
+    cursor: pointer;
+    font-size: 0.88rem;
+    color: var(--accent);
+    font-weight: 500;
+  }
+  .tc-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+  .tc-input,
+  .tc-textarea {
+    width: 100%;
+    padding: 0.62rem 0.8rem;
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.9rem;
+    outline: none;
+  }
+  .tc-textarea {
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    line-height: 1.55;
+  }
+  .tc-input:focus,
+  .tc-textarea:focus {
+    border-color: var(--accent);
+  }
+  .tc-action-bar {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+    margin-top: 1rem;
+  }
+  @media (min-width: 640px) {
+    .tc-action-bar {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .tc-btn-primary {
+    min-height: 44px;
+    padding: 0.55rem 1.05rem;
+    border-radius: var(--radius-sm);
+    border: none;
+    background: var(--accent);
+    color: #111317;
+    font-size: 0.9rem;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .tc-btn-primary:hover {
+    background: var(--accent-hover);
+  }
+  .tc-btn-secondary {
+    min-height: 44px;
+    padding: 0.55rem 1.05rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(223, 163, 88, 0.45);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tc-btn-secondary:hover {
+    background: var(--accent);
+    color: #111317;
+  }
+  .tc-btn-ghost {
+    min-height: 42px;
+    padding: 0.45rem 0.9rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.86rem;
+    cursor: pointer;
+  }
+  .tc-btn-ghost:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .tc-summary-bar {
+    font-size: 0.86rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.85rem;
+  }
+  .tc-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+  :global(.tc-item) {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 1rem 1.05rem;
+  }
+  :global(.tc-item-head) {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.65rem;
+    cursor: pointer;
+  }
+  :global(.tc-item-title) {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 650;
+    color: var(--text-primary);
+  }
+  :global(.tc-item-sub) {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 0.25rem;
+    font-family: var(--font-mono);
+  }
+  :global(.tc-counts) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    flex-shrink: 0;
+  }
+  :global(.pill-ok) {
+    font-size: 0.74rem;
+    color: #8fd1a6;
+    background: rgba(143, 209, 166, 0.12);
+    border: 1px solid rgba(143, 209, 166, 0.3);
+    padding: 0.12rem 0.48rem;
+    border-radius: 999px;
+  }
+  :global(.pill-warn) {
+    font-size: 0.74rem;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid rgba(223, 163, 88, 0.32);
+    padding: 0.12rem 0.48rem;
+    border-radius: 999px;
+  }
+  :global(.pill-err) {
+    font-size: 0.74rem;
+    color: #e58e73;
+    background: rgba(229, 142, 115, 0.14);
+    border: 1px solid rgba(229, 142, 115, 0.35);
+    padding: 0.12rem 0.48rem;
+    border-radius: 999px;
+  }
+  :global(.tc-detail) {
+    margin-top: 0.9rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  :global(.tc-detail[hidden]) {
+    display: none;
+  }
+  :global(.tc-check-list) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    font-size: 0.84rem;
+  }
+  :global(.tc-check-row) {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+    line-height: 1.5;
+  }
+  .tc-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 1.5rem;
+    transform: translate(-50%, 16px);
+    background: #232833;
+    border: 1px solid rgba(223, 163, 88, 0.4);
+    color: var(--text-primary);
+    padding: 0.55rem 1rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 100;
+  }
+  .tc-toast.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+</style>
+
+<script>
+  const KNOWN_KEYS = ['name', 'description', 'personality', 'scenario', 'first_mes', 'mes_example', 'tags'];
+  const REQUIRED_KEYS = ['name', 'description', 'personality', 'scenario', 'first_mes', 'tags'];
+  const KINSHIP_RE = /(妈妈|爸爸|哥哥|姐姐|弟弟|妹妹|女儿|儿子|母亲|父亲)/g;
+
+  function getDemoCards() {
+    return [
+      {
+        id: 'demo-1',
+        filename: '沈星澜.txt',
+        raw: [
+          'name: 沈星澜',
+          'description: 28岁成年女性，深空探测船“长庚号”首席星舰工程师，擅长反应堆维护与故障排查。',
+          'personality: 冷静, 严谨, 务实, 幽默',
+          'scenario: 飞船刚穿过小行星带，主推进器冷却管路出现轻微渗漏，两人在轮机舱共同检修。',
+          'first_mes: ｛旁白：轮机舱内泛着低沉的琥珀色警示灯，沈星澜擦了擦手上的冷却液。｝“管路压力已经稳住了，接下来我们核对一下备用阀门的参数。”',
+          'mes_example: <START>\n{{user}}: 备用阀能撑到空间站吗？\n{{char}}: 只要把功率限制在 70% 以内，撑过最后三天航程完全没问题。',
+          'tags: 科幻, 星舰工程师, 成年向, 硬核日常',
+        ].join('\n'),
+      },
+      {
+        id: 'demo-2',
+        filename: '顾清晏.txt',
+        raw: [
+          'name: 顾清晏',
+          'description: 32岁成年男性，老城区“松风茶馆”掌柜，精通各类乌龙茶烘焙与古籍修复。',
+          'personality: 温和, 细腻, 健谈, 守时',
+          'scenario: 雨夜的茶馆刚送走最后一批客人，炉上正温着一壶老岩茶。',
+          'first_mes: ｛旁白：窗外细雨敲打着青瓦，茶室里飘着淡淡的炭焙茶香。｝“外面雨势不小，先坐下喝杯热茶暖暖手吧。”',
+          'tags: 现代, 茶馆掌柜, 成年向, 治愈',
+        ].join('\n'),
+      },
+      {
+        id: 'demo-3',
+        filename: '不匹配文件名.txt',
+        raw: [
+          'name: 陆知行',
+          'description: 独立游戏开发者，正在赶制一款像素风解谜游戏，经常通宵调试关卡。',
+          'personality: 执着 熬夜 脑洞大',
+          'scenario: 凌晨两点的工作室，白板上画满了关卡草图。',
+          'first_mes: 刚才哥哥发消息问我测试版什么时候能好，我正准备再改一版主角动作。',
+        ].join('\n'),
+      },
+    ];
+  }
+
+  let cards = getDemoCards();
+  let expandedId = 'demo-3';
+  let toastTimer = null;
+
+  function showToast(msg) {
+    const el = document.getElementById('tc-toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('visible'), 2200);
+  }
+
+  function parseCardText(raw) {
+    const fields: Record<string, string> = {};
+    let currentKey = '';
+    const lines = raw.replace(/\r\n/g, '\n').split('\n');
+    for (const line of lines) {
+      const m = line.match(/^([a-zA-Z_]+)\s*:\s*(.*)$/);
+      if (m && KNOWN_KEYS.includes(m[1].toLowerCase())) {
+        currentKey = m[1].toLowerCase();
+        fields[currentKey] = m[2].trim();
+      } else if (currentKey) {
+        fields[currentKey] = fields[currentKey] ? `${fields[currentKey]}\n${line}` : line;
+      }
+    }
+    return fields;
+  }
+
+  function validateAll() {
+    const nameCounts = new Map<string, number>();
+    const parsedList = cards.map((c) => {
+      const fields = parseCardText(c.raw);
+      const n = (fields.name || '').trim();
+      if (n) nameCounts.set(n, (nameCounts.get(n) || 0) + 1);
+      return { card: c, fields };
+    });
+
+    return parsedList.map(({ card, fields }) => {
+      const checks: Array<{ level: 'ok' | 'warn' | 'err'; label: string; detail: string }> = [];
+
+      // 1. 必填字段
+      const missing = REQUIRED_KEYS.filter((k) => !(fields[k] || '').trim());
+      checks.push({
+        level: missing.length === 0 ? 'ok' : 'err',
+        label: '必填字段齐全',
+        detail: missing.length === 0 ? '6 项必填字段均已填写' : `缺少必填字段：${missing.join('、')}`,
+      });
+
+      // 2. 明确成年年龄 >= 18
+      const desc = fields.description || '';
+      const ageMatch = desc.match(/(\d{1,3})\s*岁/);
+      const ageNum = ageMatch ? Number(ageMatch[1]) : NaN;
+      const ageOk = !Number.isNaN(ageNum) && ageNum >= 18;
+      checks.push({
+        level: ageOk ? 'ok' : 'err',
+        label: '明确成年年龄（≥18 岁）',
+        detail: ageOk
+          ? `已注明 ${ageNum} 岁`
+          : ageMatch
+            ? `检测到 ${ageNum} 岁，未满 18 岁`
+            : 'description 中未检测到明确的“XX岁”成年年龄',
+      });
+
+      // 3. 亲属称呼扫描
+      const kinshipHits = (card.raw.match(KINSHIP_RE) || []);
+      checks.push({
+        level: kinshipHits.length === 0 ? 'ok' : 'warn',
+        label: '亲属称呼扫描',
+        detail: kinshipHits.length === 0 ? '未发现敏感亲属称呼' : `检测到：${[...new Set(kinshipHits)].join('、')}`,
+      });
+
+      // 4. first_mes 旁白格式
+      const firstMes = fields.first_mes || '';
+      const hasNarration = /｛旁白：[^｝]+｝/.test(firstMes);
+      checks.push({
+        level: hasNarration ? 'ok' : 'warn',
+        label: 'first_mes 旁白格式',
+        detail: hasNarration ? '已使用｛旁白：……｝包裹' : '未检测到｛旁白：……｝格式',
+      });
+
+      // 5. 文件名与 name 一致
+      const expectedFile = fields.name ? `${fields.name.trim()}.txt` : '';
+      const fileMatch = Boolean(expectedFile && card.filename === expectedFile);
+      checks.push({
+        level: fileMatch ? 'ok' : 'warn',
+        label: '文件名与 name 一致',
+        detail: fileMatch ? `一致（${card.filename}）` : `当前文件 ${card.filename}，建议命名为 ${expectedFile || '角色名.txt'}`,
+      });
+
+      // 6. 多卡重名检测
+      const curName = (fields.name || '').trim();
+      const dupCount = curName ? (nameCounts.get(curName) || 0) : 0;
+      checks.push({
+        level: dupCount <= 1 ? 'ok' : 'err',
+        label: '多卡重名检测',
+        detail: dupCount <= 1 ? '无重名冲突' : `检测到 ${dupCount} 张卡重名（${curName}）`,
+      });
+
+      // 7. personality / tags 逗号分隔
+      const pVal = fields.personality || '';
+      const tVal = fields.tags || '';
+      const pOk = pVal.includes(',') || pVal.includes('，');
+      const tOk = tVal.includes(',') || tVal.includes('，');
+      checks.push({
+        level: pOk && tOk ? 'ok' : 'warn',
+        label: 'personality / tags 逗号分隔',
+        detail: pOk && tOk ? '均使用逗号分隔关键词' : `${!pOk ? 'personality ' : ''}${!tOk ? 'tags ' : ''}未使用逗号分隔`,
+      });
+
+      const okCount = checks.filter((x) => x.level === 'ok').length;
+      const warnCount = checks.filter((x) => x.level === 'warn').length;
+      const errCount = checks.filter((x) => x.level === 'err').length;
+
+      return { card, fields, checks, okCount, warnCount, errCount, passed: errCount === 0 };
+    });
+  }
+
+  function render() {
+    const results = validateAll();
+    const passCards = results.filter((r) => r.passed).length;
+    const sumEl = document.getElementById('tc-summary-bar');
+    if (sumEl) {
+      sumEl.textContent = `共 ${results.length} 张角色卡 · 合格 ${passCards} 张 · 存在错误 ${results.length - passCards} 张（点击卡片可展开明细与在线修改）`;
+    }
+
+    const listEl = document.getElementById('tc-results-list');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+
+    for (const r of results) {
+      const isOpen = expandedId === r.card.id;
+      const item = document.createElement('article');
+      item.className = 'tc-item';
+
+      const displayName = r.fields.name || '（未命名角色）';
+      item.innerHTML = `
+        <div class="tc-item-head" data-toggle="${r.card.id}">
+          <div>
+            <h2 class="tc-item-title">${escapeHtml(displayName)}</h2>
+            <div class="tc-item-sub">${escapeHtml(r.card.filename)}</div>
+          </div>
+          <div class="tc-counts">
+            <span class="pill-ok">通过 ${r.okCount}</span>
+            <span class="pill-warn">警告 ${r.warnCount}</span>
+            <span class="pill-err">错误 ${r.errCount}</span>
+          </div>
+        </div>
+        <div class="tc-detail" ${isOpen ? '' : 'hidden'}>
+          <ul class="tc-check-list">
+            ${r.checks
+              .map(
+                (c) => `
+              <li class="tc-check-row">
+                <span class="${c.level === 'ok' ? 'pill-ok' : c.level === 'warn' ? 'pill-warn' : 'pill-err'}">
+                  ${c.level === 'ok' ? '通过' : c.level === 'warn' ? '警告' : '错误'}
+                </span>
+                <span><strong>${escapeHtml(c.label)}：</strong>${escapeHtml(c.detail)}</span>
+              </li>`
+              )
+              .join('')}
+          </ul>
+          <label style="font-size:0.82rem;color:var(--text-secondary);">原文预览与在线修改（改完点击下方重新校验）：</label>
+          <textarea class="tc-textarea" rows="6" data-edit-raw="${r.card.id}">${escapeHtml(r.card.raw)}</textarea>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <button type="button" class="tc-btn-primary" data-recheck="${r.card.id}">保存修改并重新校验</button>
+            <button type="button" class="tc-btn-ghost" data-remove="${r.card.id}">移除此卡</button>
+          </div>
+        </div>
+      `;
+
+      item.querySelector('[data-toggle]')?.addEventListener('click', () => {
+        expandedId = expandedId === r.card.id ? '' : r.card.id;
+        render();
+      });
+
+      item.querySelector('[data-recheck]')?.addEventListener('click', () => {
+        const ta = item.querySelector(`[data-edit-raw="${r.card.id}"]`) as HTMLTextAreaElement;
+        if (ta) {
+          r.card.raw = ta.value;
+          const updatedFields = parseCardText(ta.value);
+          if (updatedFields.name) r.card.filename = `${updatedFields.name.trim()}.txt`;
+          render();
+          showToast('已更新并重新校验');
+        }
+      });
+
+      item.querySelector('[data-remove]')?.addEventListener('click', () => {
+        cards = cards.filter((c) => c.id !== r.card.id);
+        if (expandedId === r.card.id) expandedId = '';
+        render();
+        showToast('已移除该角色卡');
+      });
+
+      listEl.appendChild(item);
+    }
+  }
+
+  // File import
+  async function handleFiles(fileList: FileList | null) {
+    if (!fileList || fileList.length === 0) return;
+    let added = 0;
+    for (const file of Array.from(fileList)) {
+      if (!file.name.toLowerCase().endsWith('.txt')) continue;
+      const text = await file.text();
+      cards.unshift({
+        id: `c${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        filename: file.name,
+        raw: text,
+      });
+      added++;
+    }
+    if (added > 0) {
+      expandedId = cards[0].id;
+      render();
+      showToast(`已导入 ${added} 个本地 txt 文件`);
+    } else {
+      showToast('请选择 .txt 格式的角色卡文件');
+    }
+  }
+
+  const fileInput = document.getElementById('tc-file-input') as HTMLInputElement;
+  fileInput?.addEventListener('change', () => {
+    handleFiles(fileInput.files);
+    fileInput.value = '';
+  });
+
+  const dropzone = document.getElementById('tc-dropzone');
+  dropzone?.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropzone.classList.add('dragover');
+  });
+  dropzone?.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+  dropzone?.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('dragover');
+    handleFiles((e as DragEvent).dataTransfer?.files || null);
+  });
+
+  document.getElementById('btn-add-paste')?.addEventListener('click', () => {
+    const fnEl = document.getElementById('tc-paste-filename') as HTMLInputElement;
+    const txEl = document.getElementById('tc-paste-text') as HTMLTextAreaElement;
+    const raw = txEl.value.trim();
+    if (!raw) { showToast('请先粘贴角色卡文本'); return; }
+    const fields = parseCardText(raw);
+    const filename = fnEl.value.trim() || (fields.name ? `${fields.name.trim()}.txt` : `角色卡-${Date.now()}.txt`);
+    const newCard = { id: `p${Date.now()}`, filename, raw };
+    cards.unshift(newCard);
+    expandedId = newCard.id;
+    fnEl.value = '';
+    txEl.value = '';
+    render();
+    showToast('已解析并加入质检列表');
+  });
+
+  document.getElementById('btn-run-all')?.addEventListener('click', () => {
+    render();
+    showToast('已完成批量质检');
+  });
+
+  document.getElementById('btn-reset-demo')?.addEventListener('click', () => {
+    cards = getDemoCards();
+    expandedId = 'demo-3';
+    render();
+    showToast('已恢复 3 张演示角色卡');
+  });
+
+  // 零依赖纯前端 UTF-8 ZIP 打包器（支持中文文件名不乱码）
+  function crc32(bytes: Uint8Array): number {
+    let crc = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) {
+      crc ^= bytes[i];
+      for (let j = 0; j < 8; j++) {
+        crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+      }
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  function buildUtf8Zip(files: Array<{ name: string; content: string }>): Blob {
+    const enc = new TextEncoder();
+    const localParts: Uint8Array[] = [];
+    const centralParts: Uint8Array[] = [];
+    let offset = 0;
+
+    for (const f of files) {
+      const nameBytes = enc.encode(f.name);
+      const dataBytes = enc.encode(f.content);
+      const crc = crc32(dataBytes);
+
+      const lh = new ArrayBuffer(30 + nameBytes.length);
+      const lv = new DataView(lh);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true); // UTF-8 filename flag
+      lv.setUint16(8, 0, true); // store (no compression)
+      lv.setUint16(10, 0, true);
+      lv.setUint16(12, 0, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, dataBytes.length, true);
+      lv.setUint32(22, dataBytes.length, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      new Uint8Array(lh, 30).set(nameBytes);
+
+      const lhBytes = new Uint8Array(lh);
+      localParts.push(lhBytes, dataBytes);
+
+      const ch = new ArrayBuffer(46 + nameBytes.length);
+      const cv = new DataView(ch);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, 0, true);
+      cv.setUint16(14, 0, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, dataBytes.length, true);
+      cv.setUint32(24, dataBytes.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      new Uint8Array(ch, 46).set(nameBytes);
+
+      centralParts.push(new Uint8Array(ch));
+      offset += lhBytes.length + dataBytes.length;
+    }
+
+    const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
+    const eocd = new ArrayBuffer(22);
+    const ev = new DataView(eocd);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+
+    return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: 'application/zip' });
+  }
+
+  function downloadBlob(blob: Blob, filename: string) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  document.getElementById('btn-export-zip')?.addEventListener('click', () => {
+    const results = validateAll().filter((r) => r.passed);
+    if (results.length === 0) {
+      showToast('当前没有合格的角色卡可打包');
+      return;
+    }
+    const zipFiles = results.map((r) => ({
+      name: `${(r.fields.name || '未命名').trim()}.txt`,
+      content: r.card.raw,
+    }));
+    const rosterLines = results.map(
+      (r, idx) =>
+        `${idx + 1}. 角色名：${r.fields.name || ''}\n   身份：${r.fields.personality || ''}\n   场景：${r.fields.scenario || ''}`
+    );
+    zipFiles.push({
+      name: '名册.txt',
+      content: `合格角色卡名册（共 ${results.length} 位）\n\n${rosterLines.join('\n\n')}\n`,
+    });
+
+    const blob = buildUtf8Zip(zipFiles);
+    downloadBlob(blob, '合格角色卡打包.zip');
+    showToast(`已打包 ${results.length} 张合格卡 + 名册.txt`);
+  });
+
+  document.getElementById('btn-export-report')?.addEventListener('click', () => {
+    const results = validateAll();
+    const lines = results.map((r) => {
+      const header = `【${r.fields.name || '未命名'}】(${r.card.filename}) — 通过 ${r.okCount} / 警告 ${r.warnCount} / 错误 ${r.errCount}`;
+      const details = r.checks.map((c) => `  - [${c.level.toUpperCase()}] ${c.label}: ${c.detail}`).join('\n');
+      return `${header}\n${details}`;
+    });
+    const blob = new Blob([`SillyTavern 角色卡质检报告\n\n${lines.join('\n\n')}\n`], {
+      type: 'text/plain;charset=utf-8',
+    });
+    downloadBlob(blob, '质检报告.txt');
+    showToast('已导出 质检报告.txt');
+  });
+
+  function escapeHtml(s: string): string {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  render();
+</script>

@@ -1,0 +1,109 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const projects = [
+  {
+    id: 'whisperwood',
+    title: 'Whisperwood 网页小游戏',
+    description: '基于原生 Canvas 的 HD-2D 探索原型，含四方向精灵帧管线、碰撞检测与触屏虚拟摇杆。',
+    cover: '/images/projects/whisperwood.jpg',
+    status: '可玩',
+    statusType: 'playable',
+    tags: ['Canvas 游戏引擎', '精灵图管线', '触屏虚拟摇杆'],
+    cta: '开始试玩',
+    href: '/games/whisperwood/',
+  },
+  {
+    id: 'silver-workbench',
+    title: 'AI 内容质检工作台',
+    description: '纯前端内容生产管线演示：选题管理、规则质检、排期与数据复盘，数据仅存浏览器本地。',
+    cover: '/images/projects/silver-workbench.jpg',
+    status: '演示',
+    statusType: 'demo',
+    tags: ['纯前端', 'localStorage', '规则质检引擎'],
+    cta: '打开演示',
+    href: '/tools/silver-workbench/',
+  },
+  {
+    id: 'tavern-checker',
+    title: '酒馆角色卡质检打包器',
+    description: '纯前端结构化解析与批量校验演示，选择的本地 txt 文件仅在浏览器内存处理、绝不上传。',
+    cover: '/images/projects/tavern-checker.jpg',
+    status: '演示',
+    statusType: 'demo',
+    tags: ['文件解析', '批量校验', '本地打包'],
+    cta: '打开演示',
+    href: '/tools/tavern-checker/',
+  },
+  {
+    id: 'groupbuy-factory',
+    title: '团购素材工厂',
+    description: '结构化模板渲染与前端合规扫描演示（演示数据版，不含任何真实价格）。',
+    cover: '/images/projects/groupbuy-factory.jpg',
+    status: '演示',
+    statusType: 'demo',
+    tags: ['模板渲染', '合规扫描'],
+    cta: '打开演示',
+    href: '/tools/groupbuy-factory/',
+  },
+  {
+    id: 'prompt-archive',
+    title: '生图提示词档案馆',
+    description: 'AI 图像生成工作流与脱敏作品展示墙，公开页不包含任何提示词原文。',
+    cover: '/images/projects/prompt-archive.jpg',
+    status: '演示',
+    statusType: 'demo',
+    tags: ['图像生成工作流', '脱敏展示'],
+    cta: '查看脱敏墙',
+    href: '/projects/prompt-archive/',
+  },
+] as const;
+---
+
+<BaseLayout title="项目" description="AI 工具、前端工程与游戏开发实验的技术演示橱窗。">
+  <section class="hero">
+    <h1 class="hero-title">项目</h1>
+    <p class="hero-subtitle">AI 工具、前端工程与游戏开发实验的技术演示橱窗，手机触屏优先设计，全部纯前端静态运行。</p>
+    <div class="hero-meta">
+      <span>共 <strong>{projects.length}</strong> 个项目</span>
+      <span>演示项目使用 <strong>演示数据</strong> · 零隐私上传</span>
+    </div>
+  </section>
+
+  <section class="projects-grid" aria-label="项目列表">
+    {projects.map((proj) => (
+      <article class="project-card" id={`project-${proj.id}`}>
+        <a href={proj.href} class="project-cover-link" aria-label={`${proj.title}：${proj.cta}`}>
+          <img
+            src={proj.cover}
+            alt={proj.title}
+            class="project-cover"
+            loading="lazy"
+            decoding="async"
+          />
+        </a>
+        <div class="project-body">
+          <div class="project-head">
+            <h2 class="project-title">
+              <a href={proj.href}>{proj.title}</a>
+            </h2>
+            <span class:list={['project-status', `status-${proj.statusType}`]}>
+              {proj.status}
+            </span>
+          </div>
+          <p class="project-desc">{proj.description}</p>
+          <div class="tech-tags" aria-label="技术栈">
+            {proj.tags.map((tag) => (
+              <span class="tech-tag">{tag}</span>
+            ))}
+          </div>
+          <div class="project-actions">
+            <a href={proj.href} class="project-btn">
+              {proj.cta} →
+            </a>
+          </div>
+        </div>
+      </article>
+    ))}
+  </section>
+</BaseLayout>
