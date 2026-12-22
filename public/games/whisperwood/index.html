@@ -1418,22 +1418,36 @@
       ctx.fillRect(Math.round(sx), Math.round(sy), 3, 3);
     }
 
-    // Stone Arch Bridge (Pixel Sprite) + left/right road transition pads
+    // Stone Arch Bridge (Top-down pixel-art aligned with horizontal road & vertical river)
+    ctx.fillStyle = 'rgba(10, 20, 24, 0.36)';
+    ctx.fillRect(BRIDGE.x + 2, BRIDGE.y + BRIDGE.h - 2, BRIDGE.w - 4, 10);
+    // Left/right road transition pads
     ctx.fillStyle = '#8b8372';
-    ctx.fillRect(BRIDGE.x - 16, BRIDGE.y + 8, 22, BRIDGE.h - 16);
-    ctx.fillRect(BRIDGE.x + BRIDGE.w - 6, BRIDGE.y + 8, 22, BRIDGE.h - 16);
+    ctx.fillRect(BRIDGE.x - 14, BRIDGE.y + 8, 20, BRIDGE.h - 16);
+    ctx.fillRect(BRIDGE.x + BRIDGE.w - 6, BRIDGE.y + 8, 20, BRIDGE.h - 16);
+    // Bridge deck base
     ctx.fillStyle = '#a89f8c';
-    ctx.fillRect(BRIDGE.x - 12, BRIDGE.y + 12, 16, BRIDGE.h - 24);
-    ctx.fillRect(BRIDGE.x + BRIDGE.w - 4, BRIDGE.y + 12, 16, BRIDGE.h - 24);
-    if (SCENE_SPRITES.bridge.complete && SCENE_SPRITES.bridge.naturalWidth > 0) {
-      ctx.save();
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(SCENE_SPRITES.bridge, BRIDGE.x - 10, BRIDGE.y - 16, BRIDGE.w + 20, BRIDGE.h + 26);
-      ctx.restore();
-    } else {
-      ctx.fillStyle = '#a89f8c';
-      ctx.fillRect(BRIDGE.x, BRIDGE.y, BRIDGE.w, BRIDGE.h);
+    ctx.fillRect(BRIDGE.x, BRIDGE.y + 4, BRIDGE.w, BRIDGE.h - 8);
+    // Top-down paving stones
+    ctx.fillStyle = '#bfb6a2';
+    for (let x = BRIDGE.x + 8; x < BRIDGE.x + BRIDGE.w - 14; x += 22) {
+      ctx.fillRect(x, BRIDGE.y + 16, 17, 26);
+      ctx.fillRect(x + 6, BRIDGE.y + 50, 17, 26);
     }
+    // Mossy stone accents
+    ctx.fillStyle = 'rgba(72, 112, 68, 0.45)';
+    ctx.fillRect(BRIDGE.x + 14, BRIDGE.y + 10, 12, 4);
+    ctx.fillRect(BRIDGE.x + BRIDGE.w - 34, BRIDGE.y + BRIDGE.h - 16, 14, 4);
+    // Top & bottom stone parapets + railing shadows
+    ctx.fillStyle = 'rgba(20, 24, 22, 0.25)';
+    ctx.fillRect(BRIDGE.x, BRIDGE.y + 8, BRIDGE.w, 5);
+    ctx.fillRect(BRIDGE.x, BRIDGE.y + BRIDGE.h - 13, BRIDGE.w, 5);
+    ctx.fillStyle = '#737874';
+    ctx.fillRect(BRIDGE.x - 4, BRIDGE.y - 4, BRIDGE.w + 8, 12);
+    ctx.fillRect(BRIDGE.x - 4, BRIDGE.y + BRIDGE.h - 8, BRIDGE.w + 8, 12);
+    ctx.fillStyle = '#9ea39d';
+    ctx.fillRect(BRIDGE.x - 4, BRIDGE.y - 6, BRIDGE.w + 8, 4);
+    ctx.fillRect(BRIDGE.x - 4, BRIDGE.y + BRIDGE.h - 10, BRIDGE.w + 8, 4);
   }
 
   function drawWaterwheel(x, y, now) {
@@ -1486,8 +1500,10 @@
       ctx.ellipse(b.x, b.y + 2, dw * 0.43, 13, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 3) Building sprite anchored firmly on ground line
+      // 3) Building sprite anchored firmly on ground line (with 2.5D X-ray fade if player is behind)
+      const behindB = player.y < b.y && Math.abs(player.x - b.x) < dw * 0.52 && (b.y - player.y) < dh * 0.85;
       ctx.save();
+      if (behindB) ctx.globalAlpha = 0.45;
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(bImg, Math.round(b.x - dw / 2), Math.round(b.y - dh + 8), dw, dh);
       ctx.restore();
