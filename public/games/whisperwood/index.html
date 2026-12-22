@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>森语旅人 · HD-2D 网页原型</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
@@ -1860,7 +1863,7 @@
   const blurCanvas = document.createElement('canvas');
   const blurCtx = blurCanvas.getContext('2d');
   function drawTiltShiftBlur() {
-    if (!highQuality || W < 16 || H < 16) return;
+    if (!highQuality || W < 16 || H < 16 || W <= 720) return;
     const bw = Math.max(1, Math.floor(W / 4));
     const bh = Math.max(1, Math.floor(H / 4));
     if (blurCanvas.width !== bw || blurCanvas.height !== bh) {
@@ -1987,7 +1990,9 @@
     }
     ctx.restore();
 
-    // 5) Tilt-Shift / Diorama Depth-of-Field Vignette (top & bottom soft atmospheric haze)
+    // 5) Tilt-Shift / Diorama Depth-of-Field Vignette (reduced on mobile so characters stay bright)
+    ctx.save();
+    if (W <= 720) ctx.globalAlpha = 0.45;
     const topFog = ctx.createLinearGradient(0, 0, 0, H * 0.22);
     topFog.addColorStop(0, mood.vignette);
     topFog.addColorStop(1, 'rgba(0,0,0,0)');
@@ -2005,6 +2010,7 @@
     radVig.addColorStop(1, mood.vignette);
     ctx.fillStyle = radVig;
     ctx.fillRect(0, 0, W, H);
+    ctx.restore();
   }
 
   // =========================================================================
