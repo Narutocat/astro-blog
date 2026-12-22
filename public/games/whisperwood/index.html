@@ -2036,11 +2036,15 @@
 
   let last = performance.now();
   function loop(now) {
+    requestAnimationFrame(loop);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    update(dt, now);
-    render(now);
-    requestAnimationFrame(loop);
+    try {
+      update(dt, now);
+      render(now);
+    } catch (err) {
+      console.error('[Whisperwood loop error]', err);
+    }
   }
   requestAnimationFrame(loop);
 })();
