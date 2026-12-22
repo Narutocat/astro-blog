@@ -1782,7 +1782,7 @@
 
     if (isPlayer && sp.isTopdown4) {
       const dNames = ['S', 'E', 'N', 'W'];
-      areaLabel.textContent = '森荫镇 · 沧海龙女·澜音 (四向 ' + dNames[row] + ' F' + (col + 1) + '/8)';
+      areaLabel.textContent = '森荫镇 · 沧海龙女·澜音 (四向 ' + dNames[row] + ' F' + (col + 1) + '/8) (' + Math.round(player.x) + ',' + Math.round(player.y) + ')';
     }
 
     ctx.save();
@@ -1985,6 +1985,7 @@
   // =========================================================================
   function render(now) {
     const mood = MOODS[moodIdx];
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
     ctx.save();
