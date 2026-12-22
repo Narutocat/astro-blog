@@ -1020,64 +1020,30 @@
   }
 
   if (joyEl) {
-    let joyTouchId = null;
-    joyEl.addEventListener('touchstart', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (joyTouchId === null && e.changedTouches.length > 0) {
-        const t = e.changedTouches[0];
-        joyTouchId = t.identifier;
-        updateJoystick(t.clientX, t.clientY);
-      }
-    }, { passive: false });
-    joyEl.addEventListener('touchmove', (e) => {
-      if (joyTouchId === null) return;
-      for (let i = 0; i < e.changedTouches.length; i++) {
-        if (e.changedTouches[i].identifier === joyTouchId) {
-          e.preventDefault();
-          updateJoystick(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
-          break;
-        }
-      }
-    }, { passive: false });
-    const endJoyTouch = (e) => {
-      if (joyTouchId === null) return;
-      for (let i = 0; i < e.changedTouches.length; i++) {
-        if (e.changedTouches[i].identifier === joyTouchId) {
-          e.preventDefault();
-          joyTouchId = null;
-          resetJoystick();
-          break;
-        }
-      }
-    };
-    joyEl.addEventListener('touchend', endJoyTouch, { passive: false });
-    joyEl.addEventListener('touchcancel', endJoyTouch, { passive: false });
-
     joyEl.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'touch') return;
       e.preventDefault();
       e.stopPropagation();
       joyPointerId = e.pointerId;
       try { joyEl.setPointerCapture(e.pointerId); } catch (_) {}
       updateJoystick(e.clientX, e.clientY);
     });
-    joyEl.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'touch' || e.pointerId !== joyPointerId) return;
+    const moveJoy = (e) => {
+      if (joyPointerId === null || e.pointerId !== joyPointerId) return;
       e.preventDefault();
       updateJoystick(e.clientX, e.clientY);
-    });
-    const endJoy = (e) => {
-      if (e.pointerType === 'touch') return;
-      if (e.pointerId === joyPointerId) {
-        e.preventDefault();
-        try { joyEl.releasePointerCapture(e.pointerId); } catch (_) {}
-        resetJoystick();
-      }
     };
+    const endJoy = (e) => {
+      if (joyPointerId === null || e.pointerId !== joyPointerId) return;
+      e.preventDefault();
+      try { joyEl.releasePointerCapture(e.pointerId); } catch (_) {}
+      resetJoystick();
+    };
+    joyEl.addEventListener('pointermove', moveJoy);
+    window.addEventListener('pointermove', moveJoy, { passive: false });
     joyEl.addEventListener('pointerup', endJoy);
     joyEl.addEventListener('pointercancel', endJoy);
-    joyEl.addEventListener('lostpointercapture', resetJoystick);
+    window.addEventListener('pointerup', endJoy);
+    window.addEventListener('pointercancel', endJoy);
   }
 
   if (interactBtn) {
