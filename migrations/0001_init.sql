@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS page_views_total (
+  path TEXT PRIMARY KEY,
+  views INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS page_views_daily (
+  path TEXT NOT NULL,
+  date TEXT NOT NULL,
+  views INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (path, date)
+);

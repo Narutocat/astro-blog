@@ -54,8 +54,55 @@ const currentYear = new Date().getFullYear();
     <footer class="site-footer">
       <div class="container footer-inner">
         <span>© {currentYear} {SITE.author} · {SITE.title}</span>
+        <span id="site-views" class="site-views">今日访问 -- · 总访问 --</span>
         <span>由 Astro 驱动 · 部署于 Cloudflare Pages</span>
       </div>
     </footer>
+
+    <script is:inline>
+      (function () {
+        try {
+          var path = window.location.pathname || '/';
+          if (path !== '/' && !path.endsWith('/')) path += '/';
+          var today = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Shanghai',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          }).format(new Date());
+          var key = 'mv_seen_' + today + '_' + path;
+          var seen = false;
+          try {
+            seen = !!window.localStorage.getItem(key);
+          } catch (e) {}
+
+          fetch('/api/views', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: path, hit: !seen }),
+          })
+            .then(function (res) {
+              return res.ok ? res.json() : null;
+            })
+            .then(function (data) {
+              if (!data) return;
+              if (!seen) {
+                try {
+                  window.localStorage.setItem(key, '1');
+                } catch (e) {}
+              }
+              var siteEl = document.getElementById('site-views');
+              if (siteEl && typeof data.siteToday === 'number' && typeof data.siteTotal === 'number') {
+                siteEl.textContent = '今日访问 ' + data.siteToday + ' · 总访问 ' + data.siteTotal;
+              }
+              var articleEl = document.getElementById('article-views');
+              if (articleEl && typeof data.pageToday === 'number' && typeof data.pageTotal === 'number') {
+                articleEl.textContent = '今日阅读 ' + data.pageToday + ' · 总阅读 ' + data.pageTotal;
+              }
+            })
+            .catch(function () {});
+        } catch (e) {}
+      })();
+    </script>
   </body>
 </html>
