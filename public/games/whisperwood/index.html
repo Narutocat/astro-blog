@@ -981,7 +981,42 @@
   }
 
   if (joyEl) {
+    let joyTouchId = null;
+    joyEl.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (joyTouchId === null && e.changedTouches.length > 0) {
+        const t = e.changedTouches[0];
+        joyTouchId = t.identifier;
+        updateJoystick(t.clientX, t.clientY);
+      }
+    }, { passive: false });
+    joyEl.addEventListener('touchmove', (e) => {
+      if (joyTouchId === null) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === joyTouchId) {
+          e.preventDefault();
+          updateJoystick(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+          break;
+        }
+      }
+    }, { passive: false });
+    const endJoyTouch = (e) => {
+      if (joyTouchId === null) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === joyTouchId) {
+          e.preventDefault();
+          joyTouchId = null;
+          resetJoystick();
+          break;
+        }
+      }
+    };
+    joyEl.addEventListener('touchend', endJoyTouch, { passive: false });
+    joyEl.addEventListener('touchcancel', endJoyTouch, { passive: false });
+
     joyEl.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') return;
       e.preventDefault();
       e.stopPropagation();
       joyPointerId = e.pointerId;
@@ -989,11 +1024,12 @@
       updateJoystick(e.clientX, e.clientY);
     });
     joyEl.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== joyPointerId) return;
+      if (e.pointerType === 'touch' || e.pointerId !== joyPointerId) return;
       e.preventDefault();
       updateJoystick(e.clientX, e.clientY);
     });
     const endJoy = (e) => {
+      if (e.pointerType === 'touch') return;
       if (e.pointerId === joyPointerId) {
         e.preventDefault();
         try { joyEl.releasePointerCapture(e.pointerId); } catch (_) {}
@@ -1006,7 +1042,14 @@
   }
 
   if (interactBtn) {
+    interactBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!started) startGame();
+      else tryInteract();
+    }, { passive: false });
     interactBtn.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') return;
       e.preventDefault();
       e.stopPropagation();
       if (!started) startGame();
@@ -1015,12 +1058,12 @@
   }
 
   // Tap/click on canvas: interact with nearby NPC, or move toward tapped ground
-  canvas.addEventListener('pointerdown', (e) => {
+  function handleCanvasTap(clientX, clientY) {
     if (!started) return;
     if (activeDlg) { advanceDialogue(); return; }
     const rect = canvas.getBoundingClientRect();
-    const wx = (e.clientX - rect.left) - W / 2 + camera.x;
-    const wy = (e.clientY - rect.top) - H / 2 + camera.y;
+    const wx = (clientX - rect.left) - W / 2 + camera.x;
+    const wy = (clientY - rect.top) - H / 2 + camera.y;
     for (const n of NPCS) {
       if (Math.hypot(wx - n.x, wy - (n.y - 24)) < 40 && Math.hypot(player.x - n.x, player.y - n.y) < INTERACT_RADIUS) {
         moveTarget = null;
@@ -1029,6 +1072,15 @@
       }
     }
     moveTarget = { x: wx, y: wy };
+  }
+  canvas.addEventListener('touchstart', (e) => {
+    if (!started || e.changedTouches.length === 0) return;
+    e.preventDefault();
+    handleCanvasTap(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+  }, { passive: false });
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') return;
+    handleCanvasTap(e.clientX, e.clientY);
   });
 
   function startGame() {
@@ -1600,8 +1652,18 @@
         ctx.fillStyle = 'rgba(18, 24, 20, 0.88)';
         ctx.strokeStyle = '#f2cc78';
         ctx.lineWidth = 1.2;
+        const rx = ent.x - 34, ry = py - 14, rw = 68, rh = 22, rr = 5;
         ctx.beginPath();
-        ctx.roundRect(ent.x - 34, py - 14, 68, 22, 5);
+        ctx.moveTo(rx + rr, ry);
+        ctx.lineTo(rx + rw - rr, ry);
+        ctx.quadraticCurveTo(rx + rw, ry, rx + rw, ry + rr);
+        ctx.lineTo(rx + rw, ry + rh - rr);
+        ctx.quadraticCurveTo(rx + rw, ry + rh, rx + rw - rr, ry + rh);
+        ctx.lineTo(rx + rr, ry + rh);
+        ctx.quadraticCurveTo(rx, ry + rh, rx, ry + rh - rr);
+        ctx.lineTo(rx, ry + rr);
+        ctx.quadraticCurveTo(rx, ry, rx + rr, ry);
+        ctx.closePath();
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#fce3a4';
         ctx.font = 'bold 11px system-ui, sans-serif';
