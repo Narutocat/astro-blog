@@ -11,7 +11,7 @@ interface Props {
 }
 
 const { post } = Astro.props;
-const { title, description, pubDate, category, tags, cover } = post.data;
+const { title, description, pubDate, category, tags, cover, pinned } = post.data;
 const postUrl = `/blog/${post.id}/`;
 const coverUrl = resolveImageUrl(cover);
 const readingMinutes = estimateReadingTime(post.body);
@@ -31,6 +31,7 @@ const readingMinutes = estimateReadingTime(post.body);
   )}
   <div class="post-card-body">
     <div class="post-meta">
+      {pinned && <span class="post-category">置顶</span>}
       <a href={`/category/${encodeURIComponent(category)}/`} class="post-category">
         {category}
       </a>

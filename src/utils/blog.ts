@@ -6,7 +6,11 @@ export type BlogPost = CollectionEntry<'blog'>;
 /** 获取所有已发布文章（按发布时间倒序） */
 export async function getPublishedPosts(): Promise<BlogPost[]> {
   const posts = await getCollection('blog', ({ data }) => !data.draft);
-  return posts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+  return posts.sort(
+    (a, b) =>
+      Number(Boolean(b.data.pinned)) - Number(Boolean(a.data.pinned)) ||
+      b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+  );
 }
 
 /** 格式化中文日期：2026年12月20日 */
