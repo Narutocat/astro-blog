@@ -1092,7 +1092,8 @@
     if (started) return;
     started = true;
     titleOverlay.classList.add('hidden');
-    if (!audioOn) toggleAudio();
+    titleOverlay.style.display = 'none';
+    try { if (!audioOn) toggleAudio(); } catch (_) {}
     showToast('欢迎来到森荫镇！靠近村民按 E 对话');
   }
   document.getElementById('btn-start').addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
@@ -2035,8 +2036,11 @@
   }
 
   let last = performance.now();
+  let _loopTimer = null;
   function loop(now) {
+    if (_loopTimer) { clearTimeout(_loopTimer); _loopTimer = null; }
     requestAnimationFrame(loop);
+    _loopTimer = setTimeout(() => loop(performance.now()), 60);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     try {
