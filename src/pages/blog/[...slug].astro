@@ -99,4 +99,228 @@ const readingMinutes = estimateReadingTime(post.body);
       )}
     </nav>
   )}
+
+  <section class="comments-section" id="comments" aria-label="文章留言板">
+    <h2 class="comments-title">留言板</h2>
+    <form class="comment-form" id="comment-form">
+      <div class="comment-form-row">
+        <input
+          type="text"
+          id="comment-author"
+          class="comment-input"
+          placeholder="你的昵称（必填）"
+          maxlength="40"
+          required
+        />
+      </div>
+      <textarea
+        id="comment-content"
+        class="comment-textarea"
+        placeholder="写下你的想法或留言…"
+        maxlength="1000"
+        rows="3"
+        required
+      ></textarea>
+      <div class="comment-actions">
+        <span class="comment-status" id="comment-status"></span>
+        <button type="submit" class="comment-submit" id="comment-submit">发表留言</button>
+      </div>
+    </form>
+    <div class="comment-list" id="comment-list">
+      <p class="comment-empty">正在加载留言…</p>
+    </div>
+  </section>
+
+  <style>
+    .comments-section {
+      margin-top: 2.5rem;
+      padding-top: 1.75rem;
+      border-top: 1px solid var(--border);
+    }
+    .comments-title {
+      margin: 0 0 1rem;
+      font-size: 1.15rem;
+      font-weight: 650;
+    }
+    .comment-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .comment-input,
+    .comment-textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated, rgba(255, 255, 255, 0.04));
+      color: inherit;
+      font-family: inherit;
+      font-size: 16px;
+    }
+    .comment-input:focus,
+    .comment-textarea:focus {
+      outline: none;
+      border-color: var(--accent, #dfa358);
+    }
+    .comment-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .comment-status {
+      font-size: 0.85rem;
+      color: var(--text-muted, #8b949e);
+    }
+    .comment-submit {
+      padding: 0.5rem 1.1rem;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent, #dfa358);
+      color: #111317;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .comment-submit:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .comment-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+    .comment-item {
+      padding: 0.85rem 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated, rgba(255, 255, 255, 0.03));
+    }
+    .comment-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+      font-size: 0.84rem;
+    }
+    .comment-item-author {
+      font-weight: 600;
+      color: var(--accent, #dfa358);
+    }
+    .comment-item-time {
+      color: var(--text-muted, #8b949e);
+      font-size: 0.78rem;
+    }
+    .comment-item-body {
+      margin: 0;
+      font-size: 0.94rem;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .comment-empty {
+      color: var(--text-muted, #8b949e);
+      font-size: 0.9rem;
+    }
+  </style>
+
+  <script is:inline define:vars={{ slug: post.id }}>
+    (function () {
+      var listEl = document.getElementById('comment-list');
+      var formEl = document.getElementById('comment-form');
+      var authorEl = document.getElementById('comment-author');
+      var contentEl = document.getElementById('comment-content');
+      var statusEl = document.getElementById('comment-status');
+      var submitEl = document.getElementById('comment-submit');
+
+      try {
+        var savedAuthor = localStorage.getItem('mistmoon_comment_author');
+        if (savedAuthor && authorEl) authorEl.value = savedAuthor;
+      } catch (e) {}
+
+      function renderComments(items) {
+        if (!listEl) return;
+        listEl.innerHTML = '';
+        if (!items || items.length === 0) {
+          var empty = document.createElement('p');
+          empty.className = 'comment-empty';
+          empty.textContent = '还没有留言，来抢个沙发吧。';
+          listEl.appendChild(empty);
+          return;
+        }
+        items.forEach(function (item) {
+          var card = document.createElement('div');
+          card.className = 'comment-item';
+          var head = document.createElement('div');
+          head.className = 'comment-item-head';
+          var author = document.createElement('span');
+          author.className = 'comment-item-author';
+          author.textContent = item.author;
+          var time = document.createElement('span');
+          time.className = 'comment-item-time';
+          time.textContent = item.created_at;
+          head.appendChild(author);
+          head.appendChild(time);
+          var body = document.createElement('p');
+          body.className = 'comment-item-body';
+          body.textContent = item.content;
+          card.appendChild(head);
+          card.appendChild(body);
+          listEl.appendChild(card);
+        });
+      }
+
+      function loadComments() {
+        fetch('/api/comments?slug=' + encodeURIComponent(slug))
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) {
+            if (data && Array.isArray(data.comments)) renderComments(data.comments);
+          })
+          .catch(function () {
+            if (listEl) listEl.innerHTML = '<p class="comment-empty">留言加载失败，请稍后刷新。</p>';
+          });
+      }
+
+      if (formEl) {
+        formEl.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var author = authorEl ? authorEl.value.trim() : '';
+          var content = contentEl ? contentEl.value.trim() : '';
+          if (!author || !content) return;
+          if (submitEl) submitEl.disabled = true;
+          if (statusEl) statusEl.textContent = '正在提交…';
+
+          fetch('/api/comments', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ slug: slug, author: author, content: content }),
+          })
+            .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+            .then(function (res) {
+              if (!res.ok) {
+                if (statusEl) statusEl.textContent = (res.data && res.data.error) || '提交失败';
+                return;
+              }
+              try { localStorage.setItem('mistmoon_comment_author', author); } catch (e) {}
+              if (contentEl) contentEl.value = '';
+              if (statusEl) statusEl.textContent = '留言成功！';
+              loadComments();
+            })
+            .catch(function () {
+              if (statusEl) statusEl.textContent = '网络错误，请重试';
+            })
+            .finally(function () {
+              if (submitEl) submitEl.disabled = false;
+            });
+        });
+      }
+
+      loadComments();
+    })();
+  </script>
 </BaseLayout>
