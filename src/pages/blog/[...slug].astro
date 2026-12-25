@@ -108,24 +108,31 @@ const readingMinutes = estimateReadingTime(post.body);
           type="text"
           id="comment-author"
           class="comment-input"
-          placeholder="你的昵称（必填）"
-          maxlength="40"
+          placeholder="你的昵称（1-24 字，必填）"
+          maxlength="24"
           required
         />
       </div>
       <textarea
         id="comment-content"
         class="comment-textarea"
-        placeholder="写下你的想法或留言…"
-        maxlength="1000"
+        placeholder="写下你的想法或留言（2-500 字）…"
+        minlength="2"
+        maxlength="500"
         rows="3"
         required
       ></textarea>
+      <div
+        class="cf-turnstile"
+        data-sitekey={import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? ''}
+        data-theme="dark"
+      ></div>
       <div class="comment-actions">
         <span class="comment-status" id="comment-status"></span>
         <button type="submit" class="comment-submit" id="comment-submit">发表留言</button>
       </div>
     </form>
+    <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     <div class="comment-list" id="comment-list">
       <p class="comment-empty">正在加载留言…</p>
     </div>
@@ -295,10 +302,18 @@ const readingMinutes = estimateReadingTime(post.body);
           if (submitEl) submitEl.disabled = true;
           if (statusEl) statusEl.textContent = '正在提交…';
 
+          var tokenInput = formEl.querySelector('input[name="cf-turnstile-response"]');
+          var turnstileToken = tokenInput ? tokenInput.value : '';
+
           fetch('/api/comments', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ slug: slug, author: author, content: content }),
+            body: JSON.stringify({
+              slug: slug,
+              author: author,
+              content: content,
+              turnstileToken: turnstileToken,
+            }),
           })
             .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
             .then(function (res) {
@@ -316,6 +331,9 @@ const readingMinutes = estimateReadingTime(post.body);
             })
             .finally(function () {
               if (submitEl) submitEl.disabled = false;
+              if (window.turnstile) {
+                try { window.turnstile.reset(); } catch (e) {}
+              }
             });
         });
       }
